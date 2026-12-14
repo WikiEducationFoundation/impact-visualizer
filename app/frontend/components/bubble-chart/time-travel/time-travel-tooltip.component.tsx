@@ -1,5 +1,8 @@
 import React from "react";
-import type { TimeTravelRow } from "../../../types/time-travel.type";
+import type {
+  TimeTravelMetric,
+  TimeTravelRow,
+} from "../../../types/time-travel.type";
 import type { ScreenPoint } from "../../../utils/time-travel-vega";
 import { formatShortDate } from "../../../utils/date-utils";
 
@@ -39,6 +42,7 @@ export interface TimeTravelTooltipProps {
   otherYear: number;
   showChange: boolean;
   position: ScreenPoint;
+  visibleMetrics: TimeTravelMetric[];
 }
 
 function change(value: number | null, other: number | null) {
@@ -57,6 +61,7 @@ const TimeTravelTooltip: React.FC<TimeTravelTooltipProps> = ({
   otherYear,
   showChange,
   position,
+  visibleMetrics,
 }) => {
   const below = position.y < FLIP_BELOW;
   const left = Math.min(
@@ -84,7 +89,10 @@ const TimeTravelTooltip: React.FC<TimeTravelTooltipProps> = ({
       <div className="Rows">
         {row.exists ? (
           <>
-            {STATS.map(({ label, field, otherField }) => {
+            {STATS.filter(
+              ({ field }) =>
+                field === "article_size" || visibleMetrics.includes(field),
+            ).map(({ label, field, otherField }) => {
               const value = row[field];
               const delta = showChange ? change(value, row[otherField]) : null;
               return (
@@ -101,7 +109,7 @@ const TimeTravelTooltip: React.FC<TimeTravelTooltipProps> = ({
                 </div>
               );
             })}
-            {showChange && (
+            {showChange && visibleMetrics.includes("edits_in_period") && (
               <div className="Row">
                 <span className="Label">Edits since {otherYear}</span>
                 <span className="Value">

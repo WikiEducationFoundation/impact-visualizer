@@ -1,11 +1,14 @@
 type TimeTravelYAxisKey =
   "average_daily_views" | "article_size" | "edits_in_period";
 
+type TimeTravelMetric =
+  "average_daily_views" | "edits_in_period" | "lead_section_size" | "talk_size";
+
 type TimeTravelSnapshot = {
   article_size: number | null;
-  lead_section_size: number | null;
-  talk_size: number | null;
-  average_daily_views: number | null;
+  lead_section_size?: number | null;
+  talk_size?: number | null;
+  average_daily_views?: number | null;
   edits_in_period?: number | null;
   edits_in_period_capped?: boolean;
 };
@@ -37,6 +40,7 @@ type TimeTravelRow = {
 };
 
 export type {
+  TimeTravelMetric,
   TimeTravelSnapshot,
   TimeTravelResponse,
   TimeTravelRow,

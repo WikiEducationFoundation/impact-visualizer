@@ -1,6 +1,7 @@
 import type { Result, VisualizationSpec } from "vega-embed";
 import type { AxisOption, XAxisKey } from "../types/bubble-chart.type";
 import type {
+  TimeTravelMetric,
   TimeTravelRow,
   TimeTravelSnapshot,
   TimeTravelYAxisKey,
@@ -38,6 +39,57 @@ export const TIME_TRAVEL_Y_AXIS_OPTIONS: AxisOption<TimeTravelYAxisKey>[] = [
   { value: "article_size", label: "Article size" },
   { value: "edits_in_period", label: "Edits in period" },
 ];
+
+export const TIME_TRAVEL_METRIC_OPTIONS: {
+  value: TimeTravelMetric;
+  label: string;
+}[] = [
+  { value: "edits_in_period", label: "Edits in period" },
+  { value: "average_daily_views", label: "Daily views" },
+  { value: "lead_section_size", label: "Lead section size" },
+  { value: "talk_size", label: "Discussion page size" },
+];
+
+export const TIME_TRAVEL_METRICS: TimeTravelMetric[] =
+  TIME_TRAVEL_METRIC_OPTIONS.map((option) => option.value);
+
+export const DEFAULT_TIME_TRAVEL_METRICS: TimeTravelMetric[] = [
+  "edits_in_period",
+];
+
+const Y_AXIS_FALLBACK_ORDER: TimeTravelYAxisKey[] = [
+  "average_daily_views",
+  "edits_in_period",
+  "article_size",
+];
+
+function isAvailable(key: string, visibleMetrics: TimeTravelMetric[]): boolean {
+  return (
+    !(TIME_TRAVEL_METRICS as string[]).includes(key) ||
+    visibleMetrics.includes(key as TimeTravelMetric)
+  );
+}
+
+export function availableTimeTravelAxes(
+  visibleMetrics: TimeTravelMetric[],
+  xAxisKey: XAxisKey,
+  yAxisKey: TimeTravelYAxisKey,
+) {
+  const xOptions = TIME_TRAVEL_X_AXIS_OPTIONS.filter((option) =>
+    isAvailable(option.value, visibleMetrics),
+  );
+  const yOptions = TIME_TRAVEL_Y_AXIS_OPTIONS.filter((option) =>
+    isAvailable(option.value, visibleMetrics),
+  );
+  return {
+    xOptions,
+    yOptions,
+    xKey: isAvailable(xAxisKey, visibleMetrics) ? xAxisKey : "title",
+    yKey: isAvailable(yAxisKey, visibleMetrics)
+      ? yAxisKey
+      : Y_AXIS_FALLBACK_ORDER.find((key) => isAvailable(key, visibleMetrics))!,
+  };
+}
 
 const Y_AXIS_TITLES: Record<TimeTravelYAxisKey, string> = {
   average_daily_views: "avg daily visits",
@@ -221,6 +273,7 @@ export function buildTimeTravelSpec({
   yAxisKey,
   yAxisScaleType,
   showLabels,
+  visibleMetrics,
 }: {
   rows: TimeTravelRow[];
   scales: SharedScales;
@@ -230,6 +283,7 @@ export function buildTimeTravelSpec({
   yAxisKey: TimeTravelYAxisKey;
   yAxisScaleType: "linear" | "log";
   showLabels: boolean;
+  visibleMetrics: TimeTravelMetric[];
 }): VisualizationSpec {
   const isScaledMode = xAxisMode === "scaled" && xAxisKey !== "title";
 
@@ -309,36 +363,44 @@ export function buildTimeTravelSpec({
           size: { value: 1500 },
         },
       },
-      {
-        transform: existing,
-        mark: { type: "circle", fill: null, strokeWidth: 1.5 },
-        encoding: {
-          y: yEncoding,
-          size: sizeEncoding("talk_size", scales),
-          stroke: {
-            field: "bubble_talk_color",
-            type: "nominal",
-            scale: null,
-            legend: null,
-          },
-          opacity: opacityEncoding(1),
-        },
-      },
-      {
-        transform: existing,
-        mark: { type: "circle" },
-        encoding: {
-          y: yEncoding,
-          size: sizeEncoding("lead_section_size", scales),
-          fill: {
-            field: "bubble_lead_color",
-            type: "nominal",
-            scale: null,
-            legend: null,
-          },
-          opacity: opacityEncoding(0.8),
-        },
-      },
+      ...(visibleMetrics.includes("talk_size")
+        ? [
+            {
+              transform: existing,
+              mark: { type: "circle" as const, fill: null, strokeWidth: 1.5 },
+              encoding: {
+                y: yEncoding,
+                size: sizeEncoding("talk_size", scales),
+                stroke: {
+                  field: "bubble_talk_color",
+                  type: "nominal" as const,
+                  scale: null,
+                  legend: null,
+                },
+                opacity: opacityEncoding(1),
+              },
+            },
+          ]
+        : []),
+      ...(visibleMetrics.includes("lead_section_size")
+        ? [
+            {
+              transform: existing,
+              mark: { type: "circle" as const },
+              encoding: {
+                y: yEncoding,
+                size: sizeEncoding("lead_section_size", scales),
+                fill: {
+                  field: "bubble_lead_color",
+                  type: "nominal" as const,
+                  scale: null,
+                  legend: null,
+                },
+                opacity: opacityEncoding(0.8),
+              },
+            },
+          ]
+        : []),
       {
         transform: existing,
         mark: {

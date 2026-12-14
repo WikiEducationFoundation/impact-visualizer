@@ -1,0 +1,95 @@
+import type { TimeTravelMetric } from "../types/time-travel.type";
+
+export type TimeTravelBatch = {
+  articles: string[];
+  metrics: TimeTravelMetric[];
+};
+
+export type TimeTravelQuery = {
+  startYear: number;
+  endYear: number;
+  batches: TimeTravelBatch[];
+};
+
+export type TimeTravelSelection = {
+  articles: string[];
+  startYear: number;
+  endYear: number;
+  metrics: TimeTravelMetric[];
+};
+
+export type TimeTravelFetchPlan =
+  | { type: "none" }
+  | { type: "full"; batches: TimeTravelBatch[] }
+  | { type: "more"; batches: TimeTravelBatch[] };
+
+export function batchKey(batch: TimeTravelBatch): string {
+  return `${[...batch.articles].sort().join("|")}::${[...batch.metrics]
+    .sort()
+    .join("|")}`;
+}
+
+export function coverageByArticle(
+  batches: TimeTravelBatch[],
+): Map<string, Set<TimeTravelMetric>> {
+  const coverage = new Map<string, Set<TimeTravelMetric>>();
+  for (const batch of batches) {
+    for (const article of batch.articles) {
+      const covered = coverage.get(article) ?? new Set<TimeTravelMetric>();
+      batch.metrics.forEach((metric) => covered.add(metric));
+      coverage.set(article, covered);
+    }
+  }
+  return coverage;
+}
+
+export function planTimeTravelFetch(
+  query: TimeTravelQuery | null,
+  selection: TimeTravelSelection,
+): TimeTravelFetchPlan {
+  if (selection.articles.length === 0) return { type: "none" };
+  if (
+    !query ||
+    query.startYear !== selection.startYear ||
+    query.endYear !== selection.endYear
+  ) {
+    return {
+      type: "full",
+      batches: [{ articles: selection.articles, metrics: selection.metrics }],
+    };
+  }
+
+  const coverage = coverageByArticle(query.batches);
+  const groups = new Map<string, TimeTravelBatch>();
+  for (const article of selection.articles) {
+    const covered = coverage.get(article);
+    const missing = covered
+      ? selection.metrics.filter((metric) => !covered.has(metric))
+      : selection.metrics;
+    if (covered && missing.length === 0) continue;
+    const key = missing.join("|");
+    const group = groups.get(key) ?? { articles: [], metrics: missing };
+    group.articles.push(article);
+    groups.set(key, group);
+  }
+
+  return groups.size
+    ? { type: "more", batches: [...groups.values()] }
+    : { type: "none" };
+}
+
+export function applyTimeTravelFetch(
+  query: TimeTravelQuery | null,
+  selection: TimeTravelSelection,
+): TimeTravelQuery | null {
+  const plan = planTimeTravelFetch(query, selection);
+  if (plan.type === "none") return query;
+  if (plan.type === "more" && query) {
+    return { ...query, batches: [...query.batches, ...plan.batches] };
+  }
+  return {
+    startYear: selection.startYear,
+    endYear: selection.endYear,
+    batches: plan.batches,
+  };
+}

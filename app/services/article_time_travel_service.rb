@@ -4,17 +4,17 @@ class ArticleTimeTravelService
   MIN_YEAR = 2015
   MIN_PAGEVIEWS_DATE = Date.new(2015, 7, 1)
   THREADS_COUNT = 3
+  METRICS = %i[lead_section_size talk_size average_daily_views edits_in_period].freeze
 
   class InvalidRequest < StandardError; end
 
-  def initialize(topic)
+  def initialize(topic, metrics: METRICS)
     @topic = topic
+    @metrics = Array(metrics).map { |metric| metric.to_s.to_sym } & METRICS
     @article_stats_service = ArticleStatsService.new(topic.wiki)
   end
 
-  def self.max_year
-    Date.current.year
-  end
+  def self.max_year = Date.current.year
 
   def call(article_titles:, start_year:, end_year:)
     titles = validate_titles(article_titles)
@@ -80,7 +80,9 @@ class ArticleTimeTravelService
     start_snapshot, end_snapshot = [start_year, end_year].map { |year| snapshot(article, year) }
     start_rev_id = start_snapshot&.delete(:revision_id)
     end_rev_id = end_snapshot&.delete(:revision_id)
-    end_snapshot&.merge!(edits_in_period(article, start_year, start_rev_id, end_rev_id))
+    if @metrics.include?(:edits_in_period)
+      end_snapshot&.merge!(edits_in_period(article, start_year, start_rev_id, end_rev_id))
+    end
 
     { start_year.to_s => start_snapshot, end_year.to_s => end_snapshot }
   end
@@ -94,28 +96,27 @@ class ArticleTimeTravelService
     end
     return nil unless revision && revision['size']
 
-    {
-      revision_id: revision['revid'],
-      article_size: revision['size'],
-      lead_section_size: fetch(:lead_section_size, article) do
-        @article_stats_service.get_lead_section_size_at_date(article:, date:)
-      end,
-      talk_size: fetch(:talk_size, article) do
-        @article_stats_service.get_talk_page_size_at_date(article:, date:)
-      end,
-      average_daily_views: average_daily_views(article, year, date)
+    { revision_id: revision['revid'], article_size: revision['size'] }
+      .merge(requested_metrics(article, year, date))
+  end
+
+  def requested_metrics(article, year, date)
+    stats = @article_stats_service
+    fetchers = {
+      lead_section_size: -> { stats.get_lead_section_size_at_date(article:, date:) },
+      talk_size: -> { stats.get_talk_page_size_at_date(article:, date:) },
+      average_daily_views: -> { average_daily_views(article, year, date) }
     }
+    fetchers.slice(*@metrics).to_h { |key, fetcher| [key, fetch(key, article, &fetcher)] }
   end
 
   def average_daily_views(article, year, date)
     from = pageviews_start(year)
-    fetch(:average_daily_views, article) do
-      @article_stats_service.get_average_daily_views(
-        article: article.title,
-        start_year: from.year, start_month: from.month, start_day: from.day,
-        end_year: year, end_month: date.month, end_day: date.day
-      )&.round
-    end
+    @article_stats_service.get_average_daily_views(
+      article: article.title,
+      start_year: from.year, start_month: from.month, start_day: from.day,
+      end_year: year, end_month: date.month, end_day: date.day
+    )&.round
   end
 
   def edits_in_period(article, start_year, start_rev_id, end_rev_id)

@@ -2,7 +2,10 @@ import React, { useEffect, useRef } from "react";
 import vegaEmbed, { EmbedOptions, Result, VisualizationSpec } from "vega-embed";
 import TimeTravelTooltip from "./time-travel-tooltip.component";
 import { patchChartScales } from "../../../utils/bubble-chart-vega";
-import type { TimeTravelRow } from "../../../types/time-travel.type";
+import type {
+  TimeTravelMetric,
+  TimeTravelRow,
+} from "../../../types/time-travel.type";
 import type { ScreenPoint } from "../../../utils/time-travel-vega";
 
 export interface TimeTravelBubblePanelProps {
@@ -11,6 +14,7 @@ export interface TimeTravelBubblePanelProps {
   spec: VisualizationSpec;
   rows: TimeTravelRow[];
   showChange: boolean;
+  visibleMetrics: TimeTravelMetric[];
   hoveredArticle: string | null;
   hoveredPosition: ScreenPoint | null;
   onHover: (article: string | null) => void;
@@ -23,6 +27,7 @@ const TimeTravelBubblePanel: React.FC<TimeTravelBubblePanelProps> = ({
   spec,
   rows,
   showChange,
+  visibleMetrics,
   hoveredArticle,
   hoveredPosition,
   onHover,
@@ -84,6 +89,7 @@ const TimeTravelBubblePanel: React.FC<TimeTravelBubblePanelProps> = ({
           otherYear={otherYear}
           showChange={showChange}
           position={hoveredPosition}
+          visibleMetrics={visibleMetrics}
         />
       )}
     </div>

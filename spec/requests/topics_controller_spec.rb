@@ -566,6 +566,17 @@ describe TopicsController do
       expect(response.parsed_body['Forest']['2020']).to be_nil
     end
 
+    it 'passes the requested metrics to the service' do
+      service = instance_double(ArticleTimeTravelService, call: { 'Forest' => {} })
+      allow(ArticleTimeTravelService).to receive(:new).and_return(service)
+
+      get_time_travel(articles: ['Forest'], start_year: 2016, end_year: 2020,
+                      metrics: %w[talk_size edits_in_period])
+
+      expect(ArticleTimeTravelService).to have_received(:new)
+        .with(topic, metrics: %w[talk_size edits_in_period])
+    end
+
     it 'returns 503 when Wikipedia rate-limits the fetch' do
       allow_any_instance_of(ArticleTimeTravelService).to receive(:call)
         .and_raise(ArticleStatsService::RateLimitError, 'slow down')

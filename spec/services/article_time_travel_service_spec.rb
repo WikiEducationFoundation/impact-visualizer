@@ -189,6 +189,52 @@ describe ArticleTimeTravelService do
     end
   end
 
+  describe 'metric selection' do
+    let(:stats_service) { instance_double(ArticleStatsService) }
+
+    before do
+      allow(ArticleStatsService).to receive(:new).and_return(stats_service)
+      allow(stats_service).to receive(:update_details_for_article)
+      allow(stats_service).to receive(:get_revision_at_date)
+        .and_return({ 'size' => 1000, 'revid' => 1 }, { 'size' => 2000, 'revid' => 2 })
+      allow(stats_service).to receive(:get_lead_section_size_at_date).and_return(100)
+      allow(stats_service).to receive(:get_talk_page_size_at_date).and_return(10)
+      allow(stats_service).to receive(:get_average_daily_views).and_return(5.0)
+      allow(stats_service).to receive(:get_edits_count_between)
+        .and_return({ count: 40, capped: false })
+      add_article(title: 'Forest', pageid: 1)
+    end
+
+    def call_with(metrics)
+      service = described_class.new(topic, metrics:)
+      service.call(article_titles: ['Forest'], start_year: 2016, end_year: 2020)['Forest']
+    end
+
+    it 'returns only article size and skips every optional lookup when no metrics are requested' do
+      result = call_with([])
+
+      expect(result).to eq('2016' => { article_size: 1000 }, '2020' => { article_size: 2000 })
+      expect(stats_service).not_to have_received(:get_lead_section_size_at_date)
+      expect(stats_service).not_to have_received(:get_talk_page_size_at_date)
+      expect(stats_service).not_to have_received(:get_average_daily_views)
+      expect(stats_service).not_to have_received(:get_edits_count_between)
+    end
+
+    it 'fetches only the requested metrics' do
+      result = call_with(%w[average_daily_views edits_in_period])
+
+      expect(result['2016']).to eq(article_size: 1000, average_daily_views: 5)
+      expect(result['2020']).to eq(article_size: 2000, average_daily_views: 5,
+                                   edits_in_period: 41, edits_in_period_capped: false)
+      expect(stats_service).not_to have_received(:get_lead_section_size_at_date)
+      expect(stats_service).not_to have_received(:get_talk_page_size_at_date)
+    end
+
+    it 'ignores unknown metric names' do
+      expect(call_with(%w[talk_size bogus])['2016']).to eq(article_size: 1000, talk_size: 10)
+    end
+  end
+
   describe 'edits in period' do
     let(:stats_service) { instance_double(ArticleStatsService) }
 

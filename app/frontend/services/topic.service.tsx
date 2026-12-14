@@ -8,7 +8,10 @@ import Topic from "../types/topic.type";
 import Classification from "../types/classification.type";
 import Wiki from "../types/wiki.type";
 import TopicTimepoint from "../types/topic-timepoint.type";
-import type { TimeTravelResponse } from "../types/time-travel.type";
+import type {
+  TimeTravelMetric,
+  TimeTravelResponse,
+} from "../types/time-travel.type";
 
 export type LangComparisonData = {
   title: string;
@@ -192,11 +195,17 @@ class TopicService {
     articles: string[],
     startYear: number,
     endYear: number,
+    metrics: TimeTravelMetric[],
     signal?: AbortSignal,
   ): Promise<TimeTravelResponse> {
     return http
       .get(`/topics/${id}/article_time_travel`, {
-        params: { articles, start_year: startYear, end_year: endYear },
+        params: {
+          articles,
+          start_year: startYear,
+          end_year: endYear,
+          metrics,
+        },
         signal,
       })
       .then((response: AxiosResponse) => {

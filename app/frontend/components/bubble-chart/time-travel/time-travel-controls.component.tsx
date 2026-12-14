@@ -1,7 +1,10 @@
 import React from "react";
 import { BsInfoCircle } from "react-icons/bs";
+import Spinner from "../../common/spinner.component";
 import TimeTravelArticlePicker from "./time-travel-article-picker.component";
+import TimeTravelMetricPicker from "./time-travel-metric-picker.component";
 import { MIN_TIME_TRAVEL_YEAR } from "../../../utils/time-travel-vega";
+import type { TimeTravelMetric } from "../../../types/time-travel.type";
 
 export interface TimeTravelControlsProps {
   articleTitles: string[];
@@ -11,9 +14,14 @@ export interface TimeTravelControlsProps {
   endYear: number;
   onStartYearChange: (year: number) => void;
   onEndYearChange: (year: number) => void;
+  metrics: TimeTravelMetric[];
+  onMetricsChange: (metrics: TimeTravelMetric[]) => void;
+  fetchedMetrics: TimeTravelMetric[];
   onFetch: () => void;
+  fetchLabel: string;
   fetchDisabled: boolean;
   fetching: boolean;
+  fetchingNote: string | null;
 }
 
 const TimeTravelControls: React.FC<TimeTravelControlsProps> = ({
@@ -24,9 +32,14 @@ const TimeTravelControls: React.FC<TimeTravelControlsProps> = ({
   endYear,
   onStartYearChange,
   onEndYearChange,
+  metrics,
+  onMetricsChange,
+  fetchedMetrics,
   onFetch,
+  fetchLabel,
   fetchDisabled,
   fetching,
+  fetchingNote,
 }) => {
   const maxYear = new Date().getFullYear();
   const years: number[] = [];
@@ -71,6 +84,15 @@ const TimeTravelControls: React.FC<TimeTravelControlsProps> = ({
             </select>
           </label>
 
+          <div className="MetricField">
+            <span className="YearLabel">Values to fetch</span>
+            <TimeTravelMetricPicker
+              selected={metrics}
+              fetched={fetchedMetrics}
+              onChange={onMetricsChange}
+            />
+          </div>
+
           <div className="ArticleRow">
             <span className="YearLabel">Articles to compare</span>
             <TimeTravelArticlePicker
@@ -88,8 +110,14 @@ const TimeTravelControls: React.FC<TimeTravelControlsProps> = ({
             disabled={fetchDisabled}
             onClick={onFetch}
           >
-            {fetching ? "Fetching…" : "Fetch data"}
+            {fetching ? "Fetching…" : fetchLabel}
           </button>
+          {fetchingNote && (
+            <span className="FetchingMore">
+              <Spinner size="small" />
+              {fetchingNote}
+            </span>
+          )}
         </div>
       </div>
 

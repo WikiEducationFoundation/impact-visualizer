@@ -24,8 +24,14 @@ import AxisControls from "./axis-controls.component";
 import ChartToolbar from "./chart-toolbar.component";
 import ChartTabBar from "./chart-tab-bar.component";
 import TimeTravelPanel from "./time-travel/time-travel-panel.component";
-import type { TimeTravelQuery } from "./time-travel/time-travel-panel.component";
-import type { TimeTravelYAxisKey } from "../../types/time-travel.type";
+import type {
+  TimeTravelMetric,
+  TimeTravelYAxisKey,
+} from "../../types/time-travel.type";
+import {
+  applyTimeTravelFetch,
+  type TimeTravelQuery,
+} from "../../utils/time-travel-query";
 import ChartAggregateStats from "./chart-aggregate-stats.component";
 import type { ArticleRow } from "./article-detail-panel.component";
 import type {
@@ -212,6 +218,9 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
   const [timeTravelShowLabels, setTimeTravelShowLabels] = useState<boolean>(
     initialState.timeTravelShowLabels,
   );
+  const [timeTravelMetrics, setTimeTravelMetrics] = useState<
+    TimeTravelMetric[]
+  >(initialState.timeTravelMetrics);
   // Fetching is expensive (a live Wikipedia round-trip per article-year), so it
   // runs only when the user asks for it. A shared permalink already names a
   // selection, so that one runs on load.
@@ -219,9 +228,14 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
     useState<TimeTravelQuery | null>(() =>
       initialState.timeTravelArticles.length > 0
         ? {
-            articles: initialState.timeTravelArticles,
             startYear: initialState.timeTravelStartYear,
             endYear: initialState.timeTravelEndYear,
+            batches: [
+              {
+                articles: initialState.timeTravelArticles,
+                metrics: initialState.timeTravelMetrics,
+              },
+            ],
           }
         : null,
     );
@@ -814,11 +828,14 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
   };
 
   const handleTimeTravelFetch = () => {
-    setTimeTravelQuery({
-      articles: timeTravelArticles,
-      startYear: timeTravelStartYear,
-      endYear: timeTravelEndYear,
-    });
+    setTimeTravelQuery((prev) =>
+      applyTimeTravelFetch(prev, {
+        articles: timeTravelArticles,
+        startYear: timeTravelStartYear,
+        endYear: timeTravelEndYear,
+        metrics: timeTravelMetrics,
+      }),
+    );
   };
 
   const handleTimeTravelStartYearChange = (year: number) => {
@@ -861,6 +878,7 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
       timeTravelYAxisKey,
       timeTravelYScaleType,
       timeTravelShowLabels,
+      timeTravelMetrics,
     });
     const qs = new URLSearchParams(next).toString();
     return `${window.location.origin}${window.location.pathname}${
@@ -1087,6 +1105,8 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
             endYear={timeTravelEndYear}
             onStartYearChange={handleTimeTravelStartYearChange}
             onEndYearChange={setTimeTravelEndYear}
+            metrics={timeTravelMetrics}
+            onMetricsChange={setTimeTravelMetrics}
             query={timeTravelQuery}
             onFetch={handleTimeTravelFetch}
             xAxisKey={timeTravelXAxisKey}

@@ -5,8 +5,12 @@ import type {
   YAxisKey,
 } from "../types/bubble-chart.type";
 import { GRADE_KEYS } from "./bubble-chart-utils";
-import type { TimeTravelYAxisKey } from "../types/time-travel.type";
+import type {
+  TimeTravelMetric,
+  TimeTravelYAxisKey,
+} from "../types/time-travel.type";
 import {
+  DEFAULT_TIME_TRAVEL_METRICS,
   MIN_TIME_TRAVEL_YEAR,
   TIME_TRAVEL_X_AXIS_KEYS,
   TIME_TRAVEL_Y_AXIS_KEYS,
@@ -41,6 +45,7 @@ export interface ChartUiState {
   timeTravelYAxisKey: TimeTravelYAxisKey;
   timeTravelYScaleType: "linear" | "log";
   timeTravelShowLabels: boolean;
+  timeTravelMetrics: TimeTravelMetric[];
 }
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -97,6 +102,14 @@ export const DEFAULT_CHART_UI_STATE: ChartUiState = {
   timeTravelYAxisKey: "average_daily_views",
   timeTravelYScaleType: "linear",
   timeTravelShowLabels: false,
+  timeTravelMetrics: DEFAULT_TIME_TRAVEL_METRICS,
+};
+
+const METRIC_PARAMS: Record<TimeTravelMetric, string> = {
+  edits_in_period: "edits",
+  average_daily_views: "views",
+  lead_section_size: "lead",
+  talk_size: "talk",
 };
 
 const TAB_PARAMS: Record<string, ChartTab> = {
@@ -163,6 +176,14 @@ export function encodeChartState(state: ChartUiState): Record<string, string> {
   if (state.timeTravelYScaleType !== "linear")
     params.ttys = state.timeTravelYScaleType;
   if (state.timeTravelShowLabels) params.ttlbl = "1";
+  const metricsParam = state.timeTravelMetrics
+    .map((metric) => METRIC_PARAMS[metric])
+    .join("|");
+  if (
+    metricsParam !==
+    DEFAULT_TIME_TRAVEL_METRICS.map((metric) => METRIC_PARAMS[metric]).join("|")
+  )
+    params.ttm = metricsParam || "none";
 
   return params;
 }
@@ -294,6 +315,14 @@ export function decodeChartState(params: URLSearchParams): ChartUiState {
   const tty = params.get("tty");
   if (tty && (TIME_TRAVEL_Y_AXIS_KEYS as string[]).includes(tty))
     state.timeTravelYAxisKey = tty as TimeTravelYAxisKey;
+
+  const ttm = params.get("ttm");
+  if (ttm !== null) {
+    const codes = ttm.split("|");
+    state.timeTravelMetrics = (
+      Object.keys(METRIC_PARAMS) as TimeTravelMetric[]
+    ).filter((metric) => codes.includes(METRIC_PARAMS[metric]));
+  }
 
   const ttys = params.get("ttys");
   if (ttys === "log" || ttys === "linear") state.timeTravelYScaleType = ttys;
