@@ -1860,14 +1860,13 @@ $danger-fg: #c62828;
   .YearRow {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: 8px;
   }
 
   .YearField {
     display: flex;
     flex-direction: column;
     flex: 1;
-    max-width: 220px;
     gap: 6px;
     margin: 0;
 
@@ -2099,52 +2098,14 @@ $danger-fg: #c62828;
     margin-left: auto;
   }
 
-  .Tray {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    gap: 4px;
-    max-height: 64px;
-    padding: 5px 6px;
-    overflow-y: auto;
-    border-bottom: 1px solid $border-faint;
-  }
+  .BoxToggle {
+    padding: 0 6px;
+    border-radius: 4px;
 
-  .TrayEmpty {
-    font-size: 12px;
-    font-style: italic;
-    color: $text-muted;
-  }
-
-  .Tag {
-    display: flex;
-    align-items: center;
-    max-width: 100%;
-    padding: 0 2px 0 8px;
-    font-size: 12px;
-    line-height: 20px;
-    background: #f0f4ff;
-    border: 1px solid $primary;
-    border-radius: 999px;
-
-    button {
-      display: flex;
-      padding: 0 2px;
-      color: $text-muted;
-      background: none;
-      border: none;
-      cursor: pointer;
-
-      &:hover {
-        color: $primary;
-      }
+    &.is-on {
+      color: white;
+      background: #2a6f6a;
     }
-  }
-
-  .TagLabel {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .BoxSearch {

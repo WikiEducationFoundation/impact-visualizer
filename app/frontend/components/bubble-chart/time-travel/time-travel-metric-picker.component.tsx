@@ -1,5 +1,4 @@
-import React from "react";
-import { IoClose } from "react-icons/io5";
+import React, { useState } from "react";
 import {
   TIME_TRAVEL_METRIC_OPTIONS,
   TIME_TRAVEL_METRICS,
@@ -15,6 +14,8 @@ const TimeTravelMetricPicker: React.FC<TimeTravelMetricPickerProps> = ({
   selected,
   onChange,
 }) => {
+  const [onlySelected, setOnlySelected] = useState<boolean>(false);
+
   const toggle = (metric: TimeTravelMetric) => {
     const next = selected.includes(metric)
       ? selected.filter((m) => m !== metric)
@@ -22,8 +23,8 @@ const TimeTravelMetricPicker: React.FC<TimeTravelMetricPickerProps> = ({
     onChange(TIME_TRAVEL_METRICS.filter((m) => next.includes(m)));
   };
 
-  const selectedOptions = TIME_TRAVEL_METRIC_OPTIONS.filter((option) =>
-    selected.includes(option.value),
+  const visibleOptions = TIME_TRAVEL_METRIC_OPTIONS.filter(
+    (option) => !onlySelected || selected.includes(option.value),
   );
 
   return (
@@ -33,28 +34,23 @@ const TimeTravelMetricPicker: React.FC<TimeTravelMetricPickerProps> = ({
         <span className="BoxCount">
           {selected.length} of {TIME_TRAVEL_METRICS.length}
         </span>
-      </div>
-
-      <div className="Tray">
-        {selectedOptions.length === 0 && (
-          <span className="TrayEmpty">None picked</span>
-        )}
-        {selectedOptions.map((option) => (
-          <span className="Tag" key={option.value}>
-            <span className="TagLabel">{option.label}</span>
-            <button
-              type="button"
-              aria-label={`Remove ${option.label}`}
-              onClick={() => toggle(option.value)}
-            >
-              <IoClose size={12} />
-            </button>
-          </span>
-        ))}
+        <div className="BoxActions">
+          <button
+            type="button"
+            className={`ResetLink BoxToggle ${onlySelected ? "is-on" : ""}`}
+            aria-pressed={onlySelected}
+            onClick={() => setOnlySelected(!onlySelected)}
+          >
+            Display only selected
+          </button>
+        </div>
       </div>
 
       <div className="BoxList">
-        {TIME_TRAVEL_METRIC_OPTIONS.map((option) => (
+        {visibleOptions.length === 0 && (
+          <div className="BoxEmpty">No values selected</div>
+        )}
+        {visibleOptions.map((option) => (
           <label className="BoxItem" key={option.value}>
             <input
               type="checkbox"
