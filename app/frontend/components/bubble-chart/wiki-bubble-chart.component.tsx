@@ -76,7 +76,7 @@ import {
 } from "../../utils/language-links";
 import type { LangLinksProgress } from "../../utils/language-links";
 import { exportChartImage, toSafeFilename } from "../../utils/chart-image-export";
-import { formatShortDate } from "../../utils/date-utils";
+import { formatShortDate, shiftIsoDate } from "../../utils/date-utils";
 import { useOnboardingTour } from "../../hooks/useOnboardingTour";
 import { useTopicArticleMutations } from "../../hooks/useTopicArticleMutations";
 import {
@@ -198,11 +198,11 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
   const [timeTravelArticles, setTimeTravelArticles] = useState<string[]>(
     initialState.timeTravelArticles,
   );
-  const [timeTravelStartYear, setTimeTravelStartYear] = useState<number>(
-    initialState.timeTravelStartYear,
+  const [timeTravelStartDate, setTimeTravelStartDate] = useState<string>(
+    initialState.timeTravelStartDate,
   );
-  const [timeTravelEndYear, setTimeTravelEndYear] = useState<number>(
-    initialState.timeTravelEndYear,
+  const [timeTravelEndDate, setTimeTravelEndDate] = useState<string>(
+    initialState.timeTravelEndDate,
   );
   const [timeTravelXAxisKey, setTimeTravelXAxisKey] = useState<XAxisKey>(
     initialState.timeTravelXAxisKey,
@@ -228,8 +228,8 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
     useState<TimeTravelQuery | null>(() =>
       applyTimeTravelFetch(null, {
         articles: initialState.timeTravelArticles,
-        startYear: initialState.timeTravelStartYear,
-        endYear: initialState.timeTravelEndYear,
+        startDate: initialState.timeTravelStartDate,
+        endDate: initialState.timeTravelEndDate,
         metrics: initialState.timeTravelMetrics,
       }),
     );
@@ -825,17 +825,17 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
     setTimeTravelQuery((prev) =>
       applyTimeTravelFetch(prev, {
         articles: timeTravelArticles,
-        startYear: timeTravelStartYear,
-        endYear: timeTravelEndYear,
+        startDate: timeTravelStartDate,
+        endDate: timeTravelEndDate,
         metrics: timeTravelMetrics,
       }),
     );
   };
 
-  const handleTimeTravelStartYearChange = (year: number) => {
-    setTimeTravelStartYear(year);
-    if (year >= timeTravelEndYear) {
-      setTimeTravelEndYear(Math.min(new Date().getFullYear(), year + 1));
+  const handleTimeTravelStartDateChange = (date: string) => {
+    setTimeTravelStartDate(date);
+    if (date >= timeTravelEndDate) {
+      setTimeTravelEndDate(shiftIsoDate(date, { days: 1 }));
     }
   };
 
@@ -865,8 +865,8 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
       excludedOutliers: [...excludedOutliers],
       activeTab,
       timeTravelArticles,
-      timeTravelStartYear,
-      timeTravelEndYear,
+      timeTravelStartDate,
+      timeTravelEndDate,
       timeTravelXAxisKey,
       timeTravelXAxisMode,
       timeTravelYAxisKey,
@@ -1095,10 +1095,10 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
             publicationDates={publicationDates}
             selectedArticles={timeTravelArticles}
             onSelectedArticlesChange={setTimeTravelArticles}
-            startYear={timeTravelStartYear}
-            endYear={timeTravelEndYear}
-            onStartYearChange={handleTimeTravelStartYearChange}
-            onEndYearChange={setTimeTravelEndYear}
+            startDate={timeTravelStartDate}
+            endDate={timeTravelEndDate}
+            onStartDateChange={handleTimeTravelStartDateChange}
+            onEndDateChange={setTimeTravelEndDate}
             metrics={timeTravelMetrics}
             onMetricsChange={setTimeTravelMetrics}
             query={timeTravelQuery}

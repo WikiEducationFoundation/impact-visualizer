@@ -5,13 +5,14 @@ import type {
   YAxisKey,
 } from "../types/bubble-chart.type";
 import { GRADE_KEYS } from "./bubble-chart-utils";
+import { isIsoDate, shiftIsoDate, todayIsoDate } from "./date-utils";
 import type {
   TimeTravelMetric,
   TimeTravelYAxisKey,
 } from "../types/time-travel.type";
 import {
   DEFAULT_TIME_TRAVEL_METRICS,
-  MIN_TIME_TRAVEL_YEAR,
+  MIN_TIME_TRAVEL_DATE,
   TIME_TRAVEL_X_AXIS_KEYS,
   TIME_TRAVEL_Y_AXIS_KEYS,
 } from "./time-travel-vega";
@@ -38,8 +39,8 @@ export interface ChartUiState {
   excludedOutliers: string[];
   activeTab: ChartTab;
   timeTravelArticles: string[];
-  timeTravelStartYear: number;
-  timeTravelEndYear: number;
+  timeTravelStartDate: string;
+  timeTravelEndDate: string;
   timeTravelXAxisKey: XAxisKey;
   timeTravelXAxisMode: "ranked" | "scaled";
   timeTravelYAxisKey: TimeTravelYAxisKey;
@@ -48,10 +49,9 @@ export interface ChartUiState {
   timeTravelMetrics: TimeTravelMetric[];
 }
 
-const CURRENT_YEAR = new Date().getFullYear();
-const DEFAULT_TIME_TRAVEL_START_YEAR = Math.max(
-  MIN_TIME_TRAVEL_YEAR,
-  CURRENT_YEAR - 5,
+const TODAY = todayIsoDate();
+const DEFAULT_TIME_TRAVEL_START_DATE = clampDate(
+  shiftIsoDate(TODAY, { years: -5 }),
 );
 
 export const CENTRALITY_MIN = 1;
@@ -95,8 +95,8 @@ export const DEFAULT_CHART_UI_STATE: ChartUiState = {
   excludedOutliers: [],
   activeTab: "overview",
   timeTravelArticles: [],
-  timeTravelStartYear: DEFAULT_TIME_TRAVEL_START_YEAR,
-  timeTravelEndYear: CURRENT_YEAR,
+  timeTravelStartDate: DEFAULT_TIME_TRAVEL_START_DATE,
+  timeTravelEndDate: TODAY,
   timeTravelXAxisKey: "title",
   timeTravelXAxisMode: "ranked",
   timeTravelYAxisKey: "average_daily_views",
@@ -164,10 +164,9 @@ export function encodeChartState(state: ChartUiState): Record<string, string> {
 
   if (state.timeTravelArticles.length)
     params.tta = state.timeTravelArticles.join("|");
-  if (state.timeTravelStartYear !== DEFAULT_TIME_TRAVEL_START_YEAR)
-    params.ttS = String(state.timeTravelStartYear);
-  if (state.timeTravelEndYear !== CURRENT_YEAR)
-    params.ttE = String(state.timeTravelEndYear);
+  if (state.timeTravelStartDate !== DEFAULT_TIME_TRAVEL_START_DATE)
+    params.ttS = state.timeTravelStartDate;
+  if (state.timeTravelEndDate !== TODAY) params.ttE = state.timeTravelEndDate;
   if (state.timeTravelXAxisKey !== "title")
     params.ttx = state.timeTravelXAxisKey;
   if (state.timeTravelXAxisMode !== "ranked")
@@ -189,12 +188,18 @@ export function encodeChartState(state: ChartUiState): Record<string, string> {
   return params;
 }
 
-function clampYear(value: number): number {
-  if (!Number.isFinite(value)) return CURRENT_YEAR;
-  return Math.min(
-    CURRENT_YEAR,
-    Math.max(MIN_TIME_TRAVEL_YEAR, Math.round(value)),
-  );
+function clampDate(value: string): string {
+  if (value < MIN_TIME_TRAVEL_DATE) return MIN_TIME_TRAVEL_DATE;
+  if (value > TODAY) return TODAY;
+  return value;
+}
+
+// Links made before dates were selectable store a bare year, which meant
+// 31 December of that year.
+function parseLinkDate(value: string | null): string | null {
+  if (value === null) return null;
+  if (/^\d{4}$/.test(value)) return clampDate(`${value}-12-31`);
+  return isIsoDate(value) ? clampDate(value) : null;
 }
 
 function clampCentrality(value: number): number {
@@ -283,24 +288,25 @@ export function decodeChartState(params: URLSearchParams): ChartUiState {
     state.timeTravelArticles = tta.split("|").filter(Boolean);
   }
 
-  const ttS = params.get("ttS");
-  if (ttS !== null) state.timeTravelStartYear = clampYear(Number(ttS));
-  const ttE = params.get("ttE");
-  if (ttE !== null) state.timeTravelEndYear = clampYear(Number(ttE));
-  if (state.timeTravelStartYear > state.timeTravelEndYear) {
-    [state.timeTravelStartYear, state.timeTravelEndYear] = [
-      state.timeTravelEndYear,
-      state.timeTravelStartYear,
+  state.timeTravelStartDate =
+    parseLinkDate(params.get("ttS")) ?? state.timeTravelStartDate;
+  state.timeTravelEndDate =
+    parseLinkDate(params.get("ttE")) ?? state.timeTravelEndDate;
+  if (state.timeTravelStartDate > state.timeTravelEndDate) {
+    [state.timeTravelStartDate, state.timeTravelEndDate] = [
+      state.timeTravelEndDate,
+      state.timeTravelStartDate,
     ];
   }
-  if (state.timeTravelStartYear === state.timeTravelEndYear) {
-    if (state.timeTravelEndYear < CURRENT_YEAR) {
-      state.timeTravelEndYear += 1;
+  if (state.timeTravelStartDate === state.timeTravelEndDate) {
+    if (state.timeTravelEndDate < TODAY) {
+      state.timeTravelEndDate = shiftIsoDate(state.timeTravelEndDate, {
+        days: 1,
+      });
     } else {
-      state.timeTravelStartYear = Math.max(
-        MIN_TIME_TRAVEL_YEAR,
-        state.timeTravelEndYear - 1,
-      );
+      state.timeTravelStartDate = shiftIsoDate(state.timeTravelEndDate, {
+        days: -1,
+      });
     }
   }
 

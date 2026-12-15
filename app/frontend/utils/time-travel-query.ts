@@ -6,15 +6,15 @@ export type TimeTravelBatch = {
 };
 
 export type TimeTravelQuery = {
-  startYear: number;
-  endYear: number;
+  startDate: string;
+  endDate: string;
   batches: TimeTravelBatch[];
 };
 
 export type TimeTravelSelection = {
   articles: string[];
-  startYear: number;
-  endYear: number;
+  startDate: string;
+  endDate: string;
   metrics: TimeTravelMetric[];
 };
 
@@ -57,8 +57,8 @@ export function planTimeTravelFetch(
   if (selection.articles.length === 0) return { type: "none" };
   if (
     !query ||
-    query.startYear !== selection.startYear ||
-    query.endYear !== selection.endYear
+    query.startDate !== selection.startDate ||
+    query.endDate !== selection.endDate
   ) {
     return {
       type: "full",
@@ -98,8 +98,8 @@ export function applyTimeTravelFetch(
     return { ...query, batches: [...query.batches, ...plan.batches] };
   }
   return {
-    startYear: selection.startYear,
-    endYear: selection.endYear,
+    startDate: selection.startDate,
+    endDate: selection.endDate,
     batches: plan.batches,
   };
 }

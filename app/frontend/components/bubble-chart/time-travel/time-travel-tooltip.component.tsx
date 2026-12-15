@@ -38,8 +38,8 @@ const HALF_WIDTH = 108;
 
 export interface TimeTravelTooltipProps {
   row: TimeTravelRow;
-  year: number;
-  otherYear: number;
+  label: string;
+  otherLabel: string;
   showChange: boolean;
   position: ScreenPoint;
   visibleMetrics: TimeTravelMetric[];
@@ -57,8 +57,8 @@ function change(value: number | null, other: number | null) {
 
 const TimeTravelTooltip: React.FC<TimeTravelTooltipProps> = ({
   row,
-  year,
-  otherYear,
+  label,
+  otherLabel,
   showChange,
   position,
   visibleMetrics,
@@ -82,8 +82,8 @@ const TimeTravelTooltip: React.FC<TimeTravelTooltipProps> = ({
     >
       <div className="Title">{row.article}</div>
       <div className="Subtitle">
-        in {year}
-        {showChange && ` · change vs ${otherYear}`}
+        on {label}
+        {showChange && ` · change vs ${otherLabel}`}
       </div>
 
       <div className="Rows">
@@ -112,7 +112,7 @@ const TimeTravelTooltip: React.FC<TimeTravelTooltipProps> = ({
             )}
             {showChange && visibleMetrics.includes("edits_in_period") && (
               <div className="Row">
-                <span className="Label">Edits since {otherYear}</span>
+                <span className="Label">Edits since {otherLabel}</span>
                 <span className="Value">
                   {row.edits_in_period === null
                     ? "n/a"
@@ -127,7 +127,7 @@ const TimeTravelTooltip: React.FC<TimeTravelTooltipProps> = ({
           <>
             <div className="Row">
               <span className="Label">Status</span>
-              <span className="Value">Did not exist in {year}</span>
+              <span className="Value">Did not exist on {label}</span>
             </div>
             <div className="Row">
               <span className="Label">Created</span>

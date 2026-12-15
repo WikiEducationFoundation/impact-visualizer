@@ -6,7 +6,8 @@ describe ArticleTimeTravelService do
   let(:topic) { create(:topic) }
   let(:article_bag) { topic.active_article_bag }
   let(:service) { described_class.new(topic) }
-  let(:current_year) { Date.current.year }
+  let(:start_date) { '2016-12-31' }
+  let(:end_date) { '2020-12-31' }
 
   def add_article(title:, pageid:, first_revision_at: Date.new(2010, 1, 1))
     article = create(:article, title:, pageid:, first_revision_at:)
@@ -18,30 +19,34 @@ describe ArticleTimeTravelService do
     before { add_article(title: 'Forest', pageid: 1) }
 
     it 'rejects an empty article list' do
-      expect { service.call(article_titles: [], start_year: 2016, end_year: 2020) }
+      expect { service.call(article_titles: [], start_date:, end_date:) }
         .to raise_error(described_class::InvalidRequest, /At least one article/)
     end
 
     it 'rejects titles outside the active article bag' do
-      expect { service.call(article_titles: ['Rainforest'], start_year: 2016, end_year: 2020) }
+      expect { service.call(article_titles: ['Rainforest'], start_date:, end_date:) }
         .to raise_error(described_class::InvalidRequest, /Unknown articles: Rainforest/)
     end
 
-    it 'rejects a start year before MIN_YEAR' do
-      expect { service.call(article_titles: ['Forest'], start_year: 2010, end_year: 2020) }
-        .to raise_error(described_class::InvalidRequest, /between 2015/)
+    it 'rejects a start date before MIN_DATE' do
+      expect { service.call(article_titles: ['Forest'], start_date: '2015-07-31', end_date:) }
+        .to raise_error(described_class::InvalidRequest, /between 2015-08-01/)
     end
 
-    it 'rejects an end year in the future' do
-      expect {
-        service.call(article_titles: ['Forest'], start_year: 2016, end_year: current_year + 1)
-      }
-        .to raise_error(described_class::InvalidRequest, /between 2015/)
+    it 'rejects an end date more than a day in the future' do
+      future = (Date.current + 2).iso8601
+      expect { service.call(article_titles: ['Forest'], start_date:, end_date: future) }
+        .to raise_error(described_class::InvalidRequest, /between 2015-08-01/)
     end
 
-    it 'rejects a start year that is not before the end year' do
-      expect { service.call(article_titles: ['Forest'], start_year: 2020, end_year: 2020) }
-        .to raise_error(described_class::InvalidRequest, /before end year/)
+    it 'rejects a start date that is not before the end date' do
+      expect { service.call(article_titles: ['Forest'], start_date: end_date, end_date:) }
+        .to raise_error(described_class::InvalidRequest, /before end date/)
+    end
+
+    it 'rejects a malformed date' do
+      expect { service.call(article_titles: ['Forest'], start_date: '2016-02-30', end_date:) }
+        .to raise_error(described_class::InvalidRequest, /YYYY-MM-DD/)
     end
   end
 
@@ -55,7 +60,7 @@ describe ArticleTimeTravelService do
         .and_return({ count: 40, capped: false })
     end
 
-    it 'returns a snapshot per article per year' do
+    it 'returns a snapshot per article per date' do
       add_article(title: 'Forest', pageid: 1)
       allow(stats_service).to receive(:get_revision_at_date)
         .and_return({ 'size' => 1000, 'revid' => 1 }, { 'size' => 2000, 'revid' => 2 })
@@ -63,19 +68,19 @@ describe ArticleTimeTravelService do
       allow(stats_service).to receive(:get_talk_page_size_at_date).and_return(10, 20)
       allow(stats_service).to receive(:get_average_daily_views).and_return(5.4, 9.6)
 
-      result = service.call(article_titles: ['Forest'], start_year: 2016, end_year: 2020)
+      result = service.call(article_titles: ['Forest'], start_date:, end_date:)
 
       expect(result).to eq(
         'Forest' => {
-          '2016' => { article_size: 1000, lead_section_size: 100, talk_size: 10,
+          start_date => { article_size: 1000, lead_section_size: 100, talk_size: 10,
                       average_daily_views: 5 },
-          '2020' => { article_size: 2000, lead_section_size: 200, talk_size: 20,
+          end_date => { article_size: 2000, lead_section_size: 200, talk_size: 20,
                       average_daily_views: 10, edits_in_period: 41, edits_in_period_capped: false }
         }
       )
     end
 
-    it 'returns nil for a year before the article existed' do
+    it 'returns nil for a date before the article existed' do
       add_article(title: 'Taiga', pageid: 2, first_revision_at: Date.new(2018, 6, 1))
       allow(stats_service).to receive(:get_revision_at_date)
         .and_return({ 'size' => 2000, 'revid' => 1 })
@@ -83,13 +88,13 @@ describe ArticleTimeTravelService do
       allow(stats_service).to receive(:get_talk_page_size_at_date).and_return(20)
       allow(stats_service).to receive(:get_average_daily_views).and_return(9.0)
 
-      result = service.call(article_titles: ['Taiga'], start_year: 2016, end_year: 2020)
+      result = service.call(article_titles: ['Taiga'], start_date:, end_date:)
 
-      expect(result['Taiga']['2016']).to be_nil
-      expect(result['Taiga']['2020']).to include(article_size: 2000)
+      expect(result['Taiga'][start_date]).to be_nil
+      expect(result['Taiga'][end_date]).to include(article_size: 2000)
     end
 
-    it 'returns nil for a year whose revision lookup fails' do
+    it 'returns nil for a date whose revision lookup fails' do
       add_article(title: 'Forest', pageid: 1)
       allow(stats_service).to receive(:get_revision_at_date)
         .and_return(nil, { 'size' => 2000, 'revid' => 2 })
@@ -97,10 +102,10 @@ describe ArticleTimeTravelService do
       allow(stats_service).to receive(:get_talk_page_size_at_date).and_return(20)
       allow(stats_service).to receive(:get_average_daily_views).and_return(9.0)
 
-      result = service.call(article_titles: ['Forest'], start_year: 2016, end_year: 2020)
+      result = service.call(article_titles: ['Forest'], start_date:, end_date:)
 
-      expect(result['Forest']['2016']).to be_nil
-      expect(result['Forest']['2020']).to include(article_size: 2000)
+      expect(result['Forest'][start_date]).to be_nil
+      expect(result['Forest'][end_date]).to include(article_size: 2000)
     end
 
     it 'keeps a nil metric alongside the ones that resolved' do
@@ -112,9 +117,9 @@ describe ArticleTimeTravelService do
       allow(stats_service).to receive(:get_average_daily_views)
         .and_raise(StandardError, 'pageviews down')
 
-      result = service.call(article_titles: ['Forest'], start_year: 2016, end_year: 2020)
+      result = service.call(article_titles: ['Forest'], start_date:, end_date:)
 
-      expect(result['Forest']['2016']).to eq(
+      expect(result['Forest'][start_date]).to eq(
         article_size: 1000, lead_section_size: 100, talk_size: nil, average_daily_views: nil
       )
     end
@@ -123,12 +128,12 @@ describe ArticleTimeTravelService do
       article = add_article(title: 'Forest', pageid: 1)
       article.update!(missing: true)
 
-      result = service.call(article_titles: ['Forest'], start_year: 2016, end_year: 2020)
+      result = service.call(article_titles: ['Forest'], start_date:, end_date:)
 
-      expect(result).to eq('Forest' => { '2016' => nil, '2020' => nil })
+      expect(result).to eq('Forest' => { start_date => nil, end_date => nil })
     end
 
-    it 'clamps the pageviews window to July 2015' do
+    it 'averages views over the 30 days before each date' do
       add_article(title: 'Forest', pageid: 1)
       allow(stats_service).to receive(:get_revision_at_date)
         .and_return({ 'size' => 1000, 'revid' => 1 })
@@ -136,15 +141,19 @@ describe ArticleTimeTravelService do
       allow(stats_service).to receive(:get_talk_page_size_at_date).and_return(10)
       allow(stats_service).to receive(:get_average_daily_views).and_return(5.0)
 
-      service.call(article_titles: ['Forest'], start_year: 2015, end_year: 2020)
+      service.call(article_titles: ['Forest'], start_date: '2016-03-01', end_date:)
 
-      expect(stats_service).to have_received(:get_average_daily_views)
-        .with(hash_including(start_year: 2015, start_month: 7, start_day: 1))
-      expect(stats_service).to have_received(:get_average_daily_views)
-        .with(hash_including(start_year: 2020, start_month: 1, start_day: 1))
+      expect(stats_service).to have_received(:get_average_daily_views).with(
+        hash_including(start_year: 2016, start_month: 1, start_day: 31,
+                       end_year: 2016, end_month: 2, end_day: 29)
+      )
+      expect(stats_service).to have_received(:get_average_daily_views).with(
+        hash_including(start_year: 2020, start_month: 12, start_day: 1,
+                       end_year: 2020, end_month: 12, end_day: 30)
+      )
     end
 
-    it 'clamps the snapshot date to today for the current year' do
+    it 'clamps a date one day ahead back to today' do
       add_article(title: 'Forest', pageid: 1)
       allow(stats_service).to receive(:get_revision_at_date)
         .and_return({ 'size' => 1000, 'revid' => 1 })
@@ -152,7 +161,7 @@ describe ArticleTimeTravelService do
       allow(stats_service).to receive(:get_talk_page_size_at_date).and_return(10)
       allow(stats_service).to receive(:get_average_daily_views).and_return(5.0)
 
-      service.call(article_titles: ['Forest'], start_year: 2016, end_year: current_year)
+      service.call(article_titles: ['Forest'], start_date:, end_date: (Date.current + 1).iso8601)
 
       expect(stats_service).to have_received(:get_revision_at_date)
         .with(hash_including(date: Date.current))
@@ -167,9 +176,9 @@ describe ArticleTimeTravelService do
       allow(stats_service).to receive(:get_talk_page_size_at_date).and_return(10)
       allow(stats_service).to receive(:get_average_daily_views).and_return(5.0)
 
-      result = service.call(article_titles: ['Forest'], start_year: 2016, end_year: 2020)
+      result = service.call(article_titles: ['Forest'], start_date:, end_date:)
 
-      expect(result['Forest']['2016']).to include(article_size: 1000)
+      expect(result['Forest'][start_date]).to include(article_size: 1000)
     end
 
     it 'does not drop results when fanning out across threads' do
@@ -182,10 +191,11 @@ describe ArticleTimeTravelService do
       allow(stats_service).to receive(:get_talk_page_size_at_date).and_return(10)
       allow(stats_service).to receive(:get_average_daily_views).and_return(5.0)
 
-      result = service.call(article_titles: titles, start_year: 2016, end_year: 2020)
+      result = service.call(article_titles: titles, start_date:, end_date:)
 
       expect(result.keys).to match_array(titles)
-      expect(result.values.map { |years| years['2016'][:article_size] }).to all(eq(1000))
+      sizes = result.values.map { |snapshots| snapshots[start_date][:article_size] }
+      expect(sizes).to all(eq(1000))
     end
   end
 
@@ -207,13 +217,13 @@ describe ArticleTimeTravelService do
 
     def call_with(metrics)
       service = described_class.new(topic, metrics:)
-      service.call(article_titles: ['Forest'], start_year: 2016, end_year: 2020)['Forest']
+      service.call(article_titles: ['Forest'], start_date:, end_date:)['Forest']
     end
 
     it 'returns only article size and skips every optional lookup when no metrics are requested' do
       result = call_with([])
 
-      expect(result).to eq('2016' => { article_size: 1000 }, '2020' => { article_size: 2000 })
+      expect(result).to eq(start_date => { article_size: 1000 }, end_date => { article_size: 2000 })
       expect(stats_service).not_to have_received(:get_lead_section_size_at_date)
       expect(stats_service).not_to have_received(:get_talk_page_size_at_date)
       expect(stats_service).not_to have_received(:get_average_daily_views)
@@ -223,15 +233,15 @@ describe ArticleTimeTravelService do
     it 'fetches only the requested metrics' do
       result = call_with(%w[average_daily_views edits_in_period])
 
-      expect(result['2016']).to eq(article_size: 1000, average_daily_views: 5)
-      expect(result['2020']).to eq(article_size: 2000, average_daily_views: 5,
-                                   edits_in_period: 41, edits_in_period_capped: false)
+      expect(result[start_date]).to eq(article_size: 1000, average_daily_views: 5)
+      expect(result[end_date]).to eq(article_size: 2000, average_daily_views: 5,
+                                     edits_in_period: 41, edits_in_period_capped: false)
       expect(stats_service).not_to have_received(:get_lead_section_size_at_date)
       expect(stats_service).not_to have_received(:get_talk_page_size_at_date)
     end
 
     it 'ignores unknown metric names' do
-      expect(call_with(%w[talk_size bogus])['2016']).to eq(article_size: 1000, talk_size: 10)
+      expect(call_with(%w[talk_size bogus])[start_date]).to eq(article_size: 1000, talk_size: 10)
     end
   end
 
@@ -254,8 +264,8 @@ describe ArticleTimeTravelService do
     end
 
     def edits_for(title)
-      result = service.call(article_titles: [title], start_year: 2016, end_year: 2020)
-      result[title]['2020'].slice(:edits_in_period, :edits_in_period_capped)
+      result = service.call(article_titles: [title], start_date:, end_date:)
+      result[title][end_date].slice(:edits_in_period, :edits_in_period_capped)
     end
 
     it 'adds back the end revision, which the endpoint excludes' do
@@ -267,15 +277,15 @@ describe ArticleTimeTravelService do
         .with(hash_including(from_rev_id: 10, to_rev_id: 20))
     end
 
-    it 'only adds edits to the end-year snapshot' do
+    it 'only adds edits to the end-date snapshot' do
       add_article(title: 'Forest', pageid: 1)
       revisions(10, 20)
 
-      result = service.call(article_titles: ['Forest'], start_year: 2016, end_year: 2020)
+      result = service.call(article_titles: ['Forest'], start_date:, end_date:)
 
-      expect(result['Forest']['2016']).not_to have_key(:edits_in_period)
-      expect(result['Forest']['2016']).not_to have_key(:revision_id)
-      expect(result['Forest']['2020']).not_to have_key(:revision_id)
+      expect(result['Forest'][start_date]).not_to have_key(:edits_in_period)
+      expect(result['Forest'][start_date]).not_to have_key(:revision_id)
+      expect(result['Forest'][end_date]).not_to have_key(:revision_id)
     end
 
     it 'returns 0 without calling the API when the revision did not change' do
@@ -327,9 +337,9 @@ describe ArticleTimeTravelService do
       revisions(10, 20)
       allow(stats_service).to receive(:get_edits_count_between).and_return(nil)
 
-      result = service.call(article_titles: ['Forest'], start_year: 2016, end_year: 2020)
+      result = service.call(article_titles: ['Forest'], start_date:, end_date:)
 
-      expect(result['Forest']['2020']).to include(article_size: 1000, edits_in_period: nil)
+      expect(result['Forest'][end_date]).to include(article_size: 1000, edits_in_period: nil)
     end
 
     it 'passes the capped flag through' do

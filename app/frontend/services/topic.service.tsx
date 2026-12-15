@@ -193,8 +193,8 @@ class TopicService {
   getArticleTimeTravel(
     id: number | string,
     articles: string[],
-    startYear: number,
-    endYear: number,
+    startDate: string,
+    endDate: string,
     metrics: TimeTravelMetric[],
     signal?: AbortSignal,
   ): Promise<TimeTravelResponse> {
@@ -202,8 +202,8 @@ class TopicService {
       .get(`/topics/${id}/article_time_travel`, {
         params: {
           articles,
-          start_year: startYear,
-          end_year: endYear,
+          start_date: startDate,
+          end_date: endDate,
           metrics,
         },
         signal,

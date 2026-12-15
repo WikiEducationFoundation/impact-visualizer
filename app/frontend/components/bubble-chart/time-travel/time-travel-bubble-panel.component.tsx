@@ -9,8 +9,8 @@ import type {
 import type { ScreenPoint } from "../../../utils/time-travel-vega";
 
 export interface TimeTravelBubblePanelProps {
-  year: number;
-  otherYear: number;
+  label: string;
+  otherLabel: string;
   spec: VisualizationSpec;
   rows: TimeTravelRow[];
   showChange: boolean;
@@ -22,8 +22,8 @@ export interface TimeTravelBubblePanelProps {
 }
 
 const TimeTravelBubblePanel: React.FC<TimeTravelBubblePanelProps> = ({
-  year,
-  otherYear,
+  label,
+  otherLabel,
   spec,
   rows,
   showChange,
@@ -80,13 +80,13 @@ const TimeTravelBubblePanel: React.FC<TimeTravelBubblePanelProps> = ({
 
   return (
     <div className="Panel">
-      <div className="PanelHeader">{year}</div>
+      <div className="PanelHeader">{label}</div>
       <div className="PanelBody" ref={containerRef} />
       {hoveredRow && hoveredPosition && (
         <TimeTravelTooltip
           row={hoveredRow}
-          year={year}
-          otherYear={otherYear}
+          label={label}
+          otherLabel={otherLabel}
           showChange={showChange}
           position={hoveredPosition}
           visibleMetrics={visibleMetrics}

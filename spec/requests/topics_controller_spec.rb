@@ -505,7 +505,8 @@ describe TopicsController do
 
   describe '#article_time_travel' do
     let(:topic) { topic_editor.topics.first }
-    let(:current_year) { Date.current.year }
+    let(:start_date) { '2016-12-31' }
+    let(:end_date) { '2020-12-31' }
 
     before do
       article = create(:article, title: 'Forest', pageid: 1,
@@ -518,59 +519,65 @@ describe TopicsController do
     end
 
     it 'returns 400 when no articles are given' do
-      get_time_travel(start_year: 2016, end_year: 2020)
+      get_time_travel(start_date:, end_date:)
       expect(response.status).to eq(400)
       expect(response.parsed_body['error']).to match(/At least one article/)
     end
 
     it 'returns 400 naming a title outside the active article bag' do
-      get_time_travel(articles: ['Rainforest'], start_year: 2016, end_year: 2020)
+      get_time_travel(articles: ['Rainforest'], start_date:, end_date:)
       expect(response.status).to eq(400)
       expect(response.parsed_body['error']).to match(/Unknown articles: Rainforest/)
     end
 
-    it 'returns 400 for a start year before 2015' do
-      get_time_travel(articles: ['Forest'], start_year: 2010, end_year: 2020)
+    it 'returns 400 for a start date before August 2015' do
+      get_time_travel(articles: ['Forest'], start_date: '2015-07-31', end_date:)
       expect(response.status).to eq(400)
-      expect(response.parsed_body['error']).to match(/between 2015/)
+      expect(response.parsed_body['error']).to match(/between 2015-08-01/)
     end
 
-    it 'returns 400 for an end year in the future' do
-      get_time_travel(articles: ['Forest'], start_year: 2016, end_year: current_year + 1)
+    it 'returns 400 for an end date in the future' do
+      get_time_travel(articles: ['Forest'], start_date:, end_date: (Date.current + 2).iso8601)
       expect(response.status).to eq(400)
-      expect(response.parsed_body['error']).to match(/between 2015/)
+      expect(response.parsed_body['error']).to match(/between 2015-08-01/)
     end
 
-    it 'returns 400 when the start year is not before the end year' do
-      get_time_travel(articles: ['Forest'], start_year: 2020, end_year: 2016)
+    it 'returns 400 when the start date is not before the end date' do
+      get_time_travel(articles: ['Forest'], start_date: end_date, end_date: start_date)
       expect(response.status).to eq(400)
-      expect(response.parsed_body['error']).to match(/before end year/)
+      expect(response.parsed_body['error']).to match(/before end date/)
     end
 
-    it 'returns a snapshot per article per year' do
+    it 'returns 400 for a malformed date' do
+      get_time_travel(articles: ['Forest'], start_date: 'last week', end_date:)
+      expect(response.status).to eq(400)
+      expect(response.parsed_body['error']).to match(/YYYY-MM-DD/)
+    end
+
+    it 'returns a snapshot per article per date' do
       allow_any_instance_of(ArticleTimeTravelService).to receive(:call).and_return(
         'Forest' => {
-          '2016' => { article_size: 1000, lead_section_size: 100, talk_size: 10,
+          start_date => { article_size: 1000, lead_section_size: 100, talk_size: 10,
                       average_daily_views: 5 },
-          '2020' => nil
+          end_date => nil
         }
       )
 
-      get_time_travel(articles: ['Forest'], start_year: 2016, end_year: 2020)
+      get_time_travel(articles: ['Forest'], start_date:, end_date:)
 
       expect(response.status).to eq(200)
-      expect(response.parsed_body['Forest']['2016']).to eq(
+      expect(response.parsed_body['Forest'][start_date]).to eq(
         'article_size' => 1000, 'lead_section_size' => 100,
         'talk_size' => 10, 'average_daily_views' => 5
       )
-      expect(response.parsed_body['Forest']['2020']).to be_nil
+      expect(response.parsed_body['Forest'][end_date]).to be_nil
     end
 
     it 'passes the requested metrics to the service' do
       service = instance_double(ArticleTimeTravelService, call: { 'Forest' => {} })
       allow(ArticleTimeTravelService).to receive(:new).and_return(service)
 
-      get_time_travel(articles: ['Forest'], start_year: 2016, end_year: 2020,
+      get_time_travel(articles: ['Forest'], start_date:, end_date:,
                       metrics: %w[talk_size edits_in_period])
 
       expect(ArticleTimeTravelService).to have_received(:new)
@@ -581,7 +588,7 @@ describe TopicsController do
       allow_any_instance_of(ArticleTimeTravelService).to receive(:call)
         .and_raise(ArticleStatsService::RateLimitError, 'slow down')
 
-      get_time_travel(articles: ['Forest'], start_year: 2016, end_year: 2020)
+      get_time_travel(articles: ['Forest'], start_date:, end_date:)
 
       expect(response.status).to eq(503)
       expect(response.parsed_body['error']).to eq('slow down')

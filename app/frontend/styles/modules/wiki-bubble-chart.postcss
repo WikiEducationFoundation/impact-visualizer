@@ -1860,16 +1860,25 @@ $danger-fg: #c62828;
   .YearRow {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
+    gap: 12px;
+  }
+
+  .YearField {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    max-width: 220px;
+    gap: 6px;
+    margin: 0;
 
     .SortSelect {
-      width: auto;
+      padding: 6px 8px;
+      font-size: 14px;
     }
   }
 
   .YearLabel {
+    font-size: 14px;
     font-weight: 600;
   }
 

@@ -3,6 +3,7 @@ import { useQueries } from "@tanstack/react-query";
 import { BsInfoCircle } from "react-icons/bs";
 import type { Result } from "vega-embed";
 import Spinner from "../../common/spinner.component";
+import { formatIsoDate } from "../../../utils/date-utils";
 import AxisControls from "../axis-controls.component";
 import TimeTravelControls from "./time-travel-controls.component";
 import TimeTravelBubblePanel from "./time-travel-bubble-panel.component";
@@ -73,10 +74,10 @@ export interface TimeTravelPanelProps {
   publicationDates: Record<string, string | null>;
   selectedArticles: string[];
   onSelectedArticlesChange: (titles: string[]) => void;
-  startYear: number;
-  endYear: number;
-  onStartYearChange: (year: number) => void;
-  onEndYearChange: (year: number) => void;
+  startDate: string;
+  endDate: string;
+  onStartDateChange: (date: string) => void;
+  onEndDateChange: (date: string) => void;
   metrics: TimeTravelMetric[];
   onMetricsChange: (metrics: TimeTravelMetric[]) => void;
   query: TimeTravelQuery | null;
@@ -93,7 +94,7 @@ export interface TimeTravelPanelProps {
   onShowLabelsChange: (show: boolean) => void;
 }
 
-// Both panels are sorted by the end-year values so an article keeps the same
+// Both panels are sorted by the end-date values so an article keeps the same
 // horizontal slot on the left and the right.
 function sortTitles(
   titles: string[],
@@ -126,10 +127,10 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
   publicationDates,
   selectedArticles,
   onSelectedArticlesChange,
-  startYear,
-  endYear,
-  onStartYearChange,
-  onEndYearChange,
+  startDate,
+  endDate,
+  onStartDateChange,
+  onEndDateChange,
   metrics,
   onMetricsChange,
   query,
@@ -161,16 +162,16 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
       queryKey: [
         "timeTravel",
         String(topicId),
-        query!.startYear,
-        query!.endYear,
+        query!.startDate,
+        query!.endDate,
         batchKey(batch),
       ],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         TopicService.getArticleTimeTravel(
           topicId,
           batch.articles,
-          query!.startYear,
-          query!.endYear,
+          query!.startDate,
+          query!.endDate,
           batch.metrics,
           signal,
         ),
@@ -195,11 +196,11 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
       if (!result.data || !query) return;
       loaded.push(query.batches[index]);
       const next: TimeTravelResponse = { ...(merged ?? {}) };
-      for (const [title, years] of Object.entries(result.data)) {
+      for (const [title, dates] of Object.entries(result.data)) {
         const combined = { ...(next[title] ?? {}) };
-        for (const [year, snapshot] of Object.entries(years)) {
-          const previous = combined[year] ?? null;
-          combined[year] =
+        for (const [date, snapshot] of Object.entries(dates)) {
+          const previous = combined[date] ?? null;
+          combined[date] =
             snapshot && previous
               ? { ...previous, ...snapshot }
               : (snapshot ?? previous);
@@ -248,8 +249,8 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
     const startSnapshots: Record<string, TimeTravelSnapshot | null> = {};
     const endSnapshots: Record<string, TimeTravelSnapshot | null> = {};
     for (const title of titles) {
-      startSnapshots[title] = data[title]?.[String(query.startYear)] ?? null;
-      endSnapshots[title] = data[title]?.[String(query.endYear)] ?? null;
+      startSnapshots[title] = data[title]?.[query.startDate] ?? null;
+      endSnapshots[title] = data[title]?.[query.endDate] ?? null;
     }
 
     const ordered = sortTitles(
@@ -314,8 +315,8 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
     };
 
     return {
-      startYear: query.startYear,
-      endYear: query.endYear,
+      startDate: query.startDate,
+      endDate: query.endDate,
       startRows,
       endRows,
       startSpec: buildTimeTravelSpec({ ...common, rows: startRows }),
@@ -361,8 +362,8 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
 
   const plan = planTimeTravelFetch(query, {
     articles: selectedArticles,
-    startYear,
-    endYear,
+    startDate,
+    endDate,
     metrics,
   });
   const fetchLabel =
@@ -383,8 +384,8 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
         <BsInfoCircle size={24} aria-hidden="true" />
         <span>
           Time travel compares the same articles at two points in time. Pick two
-          years and the values you want, then hover an article to read its stats
-          for both years at once.
+          dates and the values you want, then hover an article to read its stats
+          for both dates at once.
         </span>
       </div>
 
@@ -392,10 +393,10 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
         articleTitles={articleTitles}
         selectedArticles={selectedArticles}
         onSelectedArticlesChange={onSelectedArticlesChange}
-        startYear={startYear}
-        endYear={endYear}
-        onStartYearChange={onStartYearChange}
-        onEndYearChange={onEndYearChange}
+        startDate={startDate}
+        endDate={endDate}
+        onStartDateChange={onStartDateChange}
+        onEndDateChange={onEndDateChange}
         metrics={metrics}
         onMetricsChange={onMetricsChange}
         onFetch={onFetch}
@@ -442,7 +443,7 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
 
       {!panels && !isFetching && !error && (
         <div className="Panels--empty">
-          Pick articles and choose two years, then select Fetch data.
+          Pick articles and choose two dates, then select Fetch data.
         </div>
       )}
 
@@ -450,8 +451,8 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
         <div className="Panels--loading">
           <Spinner size="large" />
           <div>
-            Fetching {query?.startYear} and {query?.endYear} snapshots from
-            Wikipedia…
+            Fetching {query && formatIsoDate(query.startDate)} and{" "}
+            {query && formatIsoDate(query.endDate)} snapshots from Wikipedia…
           </div>
         </div>
       )}
@@ -466,11 +467,11 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
         <>
           <div className="Panels">
             <TimeTravelBubblePanel
-              year={panels.startYear}
-              otherYear={panels.endYear}
+              label={formatIsoDate(panels.startDate)}
+              otherLabel={formatIsoDate(panels.endDate)}
               spec={panels.startSpec}
               rows={panels.startRows}
-              showChange={panels.startYear > panels.endYear}
+              showChange={panels.startDate > panels.endDate}
               visibleMetrics={visibleMetrics}
               hoveredArticle={hovered?.article ?? null}
               hoveredPosition={hovered?.start ?? null}
@@ -478,11 +479,11 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
               onReady={(view) => registerView("start", view)}
             />
             <TimeTravelBubblePanel
-              year={panels.endYear}
-              otherYear={panels.startYear}
+              label={formatIsoDate(panels.endDate)}
+              otherLabel={formatIsoDate(panels.startDate)}
               spec={panels.endSpec}
               rows={panels.endRows}
-              showChange={panels.endYear > panels.startYear}
+              showChange={panels.endDate > panels.startDate}
               visibleMetrics={visibleMetrics}
               hoveredArticle={hovered?.article ?? null}
               hoveredPosition={hovered?.end ?? null}
@@ -493,8 +494,8 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
 
           <div className="Footnote">
             * Bubbles are drawn from article, lead section and discussion page
-            sizes at each year. Hovering an article opens its stats for both
-            years at once. Quality assessment is not shown here because
+            sizes on each date. Hovering an article opens its stats for both
+            dates at once. Quality assessment is not shown here because
             Wikipedia only publishes present-day grades.
           </div>
         </>

@@ -137,8 +137,8 @@ class TopicsController < ApiController
 
     result = ArticleTimeTravelService.new(topic, metrics: params[:metrics]).call(
       article_titles: params[:articles],
-      start_year: params[:start_year].to_s.to_i,
-      end_year: params[:end_year].to_s.to_i
+      start_date: params[:start_date],
+      end_date: params[:end_date]
     )
     render json: result
   rescue ArticleTimeTravelService::InvalidRequest => e

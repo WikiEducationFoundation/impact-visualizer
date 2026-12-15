@@ -9,7 +9,7 @@ import type {
 import { MAX_CIRCLE_RADIUS } from "./bubble-chart-vega";
 import { SINGLE_COLOR_PALETTE, xAxisTitleForKey } from "./bubble-chart-utils";
 
-export const MIN_TIME_TRAVEL_YEAR = 2015;
+export const MIN_TIME_TRAVEL_DATE = "2015-08-01";
 export const PANEL_HEIGHT = 480;
 
 export const TIME_TRAVEL_X_AXIS_KEYS: XAxisKey[] = [
