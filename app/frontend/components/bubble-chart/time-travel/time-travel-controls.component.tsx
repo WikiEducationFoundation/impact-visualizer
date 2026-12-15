@@ -16,7 +16,6 @@ export interface TimeTravelControlsProps {
   onEndYearChange: (year: number) => void;
   metrics: TimeTravelMetric[];
   onMetricsChange: (metrics: TimeTravelMetric[]) => void;
-  fetchedMetrics: TimeTravelMetric[];
   onFetch: () => void;
   fetchLabel: string;
   fetchDisabled: boolean;
@@ -34,7 +33,6 @@ const TimeTravelControls: React.FC<TimeTravelControlsProps> = ({
   onEndYearChange,
   metrics,
   onMetricsChange,
-  fetchedMetrics,
   onFetch,
   fetchLabel,
   fetchDisabled,
@@ -51,56 +49,48 @@ const TimeTravelControls: React.FC<TimeTravelControlsProps> = ({
     <>
       <div className="Controls">
         <div className="YearRow">
-          <label className="YearField">
-            <span className="YearLabel">Start year</span>
-            <select
-              className="SortSelect"
-              value={startYear}
-              onChange={(e) => onStartYearChange(Number(e.target.value))}
-            >
-              {years
-                .filter((year) => year < maxYear)
-                .map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label className="YearField">
-            <span className="YearLabel">End year</span>
-            <select
-              className="SortSelect"
-              value={endYear}
-              onChange={(e) => onEndYearChange(Number(e.target.value))}
-            >
-              {years
-                .filter((year) => year > startYear)
-                .map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <span className="YearLabel">Years</span>
+          <select
+            className="SortSelect"
+            aria-label="Start year"
+            value={startYear}
+            onChange={(e) => onStartYearChange(Number(e.target.value))}
+          >
+            {years
+              .filter((year) => year < maxYear)
+              .map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+          </select>
+          <span>to</span>
+          <select
+            className="SortSelect"
+            aria-label="End year"
+            value={endYear}
+            onChange={(e) => onEndYearChange(Number(e.target.value))}
+          >
+            {years
+              .filter((year) => year > startYear)
+              .map((year) => (
+                <option key={year} value={year}>
+                  {year}
+                </option>
+              ))}
+          </select>
+        </div>
 
-          <div className="MetricField">
-            <span className="YearLabel">Values to fetch</span>
-            <TimeTravelMetricPicker
-              selected={metrics}
-              fetched={fetchedMetrics}
-              onChange={onMetricsChange}
-            />
-          </div>
-
-          <div className="ArticleRow">
-            <span className="YearLabel">Articles to compare</span>
-            <TimeTravelArticlePicker
-              articleTitles={articleTitles}
-              selected={selectedArticles}
-              onChange={onSelectedArticlesChange}
-            />
-          </div>
+        <div className="PickerRow">
+          <TimeTravelArticlePicker
+            articleTitles={articleTitles}
+            selected={selectedArticles}
+            onChange={onSelectedArticlesChange}
+          />
+          <TimeTravelMetricPicker
+            selected={metrics}
+            onChange={onMetricsChange}
+          />
         </div>
 
         <div className="FetchRow">

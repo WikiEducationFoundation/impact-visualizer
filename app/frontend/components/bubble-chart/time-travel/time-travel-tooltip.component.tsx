@@ -89,26 +89,27 @@ const TimeTravelTooltip: React.FC<TimeTravelTooltipProps> = ({
       <div className="Rows">
         {row.exists ? (
           <>
-            {STATS.filter(
-              ({ field }) =>
-                field === "article_size" || visibleMetrics.includes(field),
-            ).map(({ label, field, otherField }) => {
-              const value = row[field];
-              const delta = showChange ? change(value, row[otherField]) : null;
-              return (
-                <div className="Row" key={field}>
-                  <span className="Label">{label}</span>
-                  <span className="Value">
-                    {value === null ? "n/a" : value.toLocaleString("en-US")}
-                    {delta && (
-                      <span className={`Change Change--${delta.modifier}`}>
-                        {delta.label}
-                      </span>
-                    )}
-                  </span>
-                </div>
-              );
-            })}
+            {STATS.filter(({ field }) => visibleMetrics.includes(field)).map(
+              ({ label, field, otherField }) => {
+                const value = row[field];
+                const delta = showChange
+                  ? change(value, row[otherField])
+                  : null;
+                return (
+                  <div className="Row" key={field}>
+                    <span className="Label">{label}</span>
+                    <span className="Value">
+                      {value === null ? "n/a" : value.toLocaleString("en-US")}
+                      {delta && (
+                        <span className={`Change Change--${delta.modifier}`}>
+                          {delta.label}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                );
+              },
+            )}
             {showChange && visibleMetrics.includes("edits_in_period") && (
               <div className="Row">
                 <span className="Label">Edits since {otherYear}</span>

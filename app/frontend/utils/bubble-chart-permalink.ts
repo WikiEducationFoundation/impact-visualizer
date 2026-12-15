@@ -106,6 +106,7 @@ export const DEFAULT_CHART_UI_STATE: ChartUiState = {
 };
 
 const METRIC_PARAMS: Record<TimeTravelMetric, string> = {
+  article_size: "size",
   edits_in_period: "edits",
   average_daily_views: "views",
   lead_section_size: "lead",

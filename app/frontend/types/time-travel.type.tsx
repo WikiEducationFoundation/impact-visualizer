@@ -2,7 +2,11 @@ type TimeTravelYAxisKey =
   "average_daily_views" | "article_size" | "edits_in_period";
 
 type TimeTravelMetric =
-  "average_daily_views" | "edits_in_period" | "lead_section_size" | "talk_size";
+  | "article_size"
+  | "average_daily_views"
+  | "edits_in_period"
+  | "lead_section_size"
+  | "talk_size";
 
 type TimeTravelSnapshot = {
   article_size: number | null;

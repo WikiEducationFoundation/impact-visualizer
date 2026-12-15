@@ -43,19 +43,41 @@ export const TIME_TRAVEL_Y_AXIS_OPTIONS: AxisOption<TimeTravelYAxisKey>[] = [
 export const TIME_TRAVEL_METRIC_OPTIONS: {
   value: TimeTravelMetric;
   label: string;
+  description: string;
 }[] = [
-  { value: "edits_in_period", label: "Edits in period" },
-  { value: "average_daily_views", label: "Daily views" },
-  { value: "lead_section_size", label: "Lead section size" },
-  { value: "talk_size", label: "Discussion page size" },
+  {
+    value: "article_size",
+    label: "Article size",
+    description: "Length of the whole article.",
+  },
+  {
+    value: "edits_in_period",
+    label: "Edits in period",
+    description: "How many times the article was edited between the two years.",
+  },
+  {
+    value: "average_daily_views",
+    label: "Daily views",
+    description: "How many people read it on an average day, in each year.",
+  },
+  {
+    value: "lead_section_size",
+    label: "Lead section size",
+    description: "Length of the opening summary at the top of the article.",
+  },
+  {
+    value: "talk_size",
+    label: "Discussion page size",
+    description:
+      "How much editors discussed it on its talk page, archives included.",
+  },
 ];
 
 export const TIME_TRAVEL_METRICS: TimeTravelMetric[] =
   TIME_TRAVEL_METRIC_OPTIONS.map((option) => option.value);
 
-export const DEFAULT_TIME_TRAVEL_METRICS: TimeTravelMetric[] = [
-  "edits_in_period",
-];
+export const DEFAULT_TIME_TRAVEL_METRICS: TimeTravelMetric[] =
+  TIME_TRAVEL_METRICS;
 
 const Y_AXIS_FALLBACK_ORDER: TimeTravelYAxisKey[] = [
   "average_daily_views",
@@ -87,7 +109,9 @@ export function availableTimeTravelAxes(
     xKey: isAvailable(xAxisKey, visibleMetrics) ? xAxisKey : "title",
     yKey: isAvailable(yAxisKey, visibleMetrics)
       ? yAxisKey
-      : Y_AXIS_FALLBACK_ORDER.find((key) => isAvailable(key, visibleMetrics))!,
+      : (Y_AXIS_FALLBACK_ORDER.find((key) =>
+          isAvailable(key, visibleMetrics),
+        ) ?? "article_size"),
   };
 }
 
@@ -410,7 +434,9 @@ export function buildTimeTravelSpec({
         },
         encoding: {
           y: yEncoding,
-          size: sizeEncoding("article_size", scales),
+          size: visibleMetrics.includes("article_size")
+            ? sizeEncoding("article_size", scales)
+            : { value: 120 },
           fill: {
             field: "bubble_article_color",
             type: "nominal",

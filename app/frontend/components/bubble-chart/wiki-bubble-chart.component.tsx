@@ -226,18 +226,12 @@ export const WikiBubbleChart: React.FC<WikiBubbleChartProps> = ({
   // selection, so that one runs on load.
   const [timeTravelQuery, setTimeTravelQuery] =
     useState<TimeTravelQuery | null>(() =>
-      initialState.timeTravelArticles.length > 0
-        ? {
-            startYear: initialState.timeTravelStartYear,
-            endYear: initialState.timeTravelEndYear,
-            batches: [
-              {
-                articles: initialState.timeTravelArticles,
-                metrics: initialState.timeTravelMetrics,
-              },
-            ],
-          }
-        : null,
+      applyTimeTravelFetch(null, {
+        articles: initialState.timeTravelArticles,
+        startYear: initialState.timeTravelStartYear,
+        endYear: initialState.timeTravelEndYear,
+        metrics: initialState.timeTravelMetrics,
+      }),
     );
 
   const dataGatheredOn = dataUpdatedAt ? formatShortDate(dataUpdatedAt) : null;

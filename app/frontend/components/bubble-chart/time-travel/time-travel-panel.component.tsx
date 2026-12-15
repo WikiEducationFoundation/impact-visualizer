@@ -398,7 +398,6 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
         onEndYearChange={onEndYearChange}
         metrics={metrics}
         onMetricsChange={onMetricsChange}
-        fetchedMetrics={loadedMetrics}
         onFetch={onFetch}
         fetchLabel={fetchLabel}
         fetchDisabled={plan.type === "none" || isFetching}

@@ -29,13 +29,20 @@ export function batchKey(batch: TimeTravelBatch): string {
     .join("|")}`;
 }
 
+const ALWAYS_FETCHED: TimeTravelMetric[] = ["article_size"];
+
+function fetchable(metrics: TimeTravelMetric[]): TimeTravelMetric[] {
+  return metrics.filter((metric) => !ALWAYS_FETCHED.includes(metric));
+}
+
 export function coverageByArticle(
   batches: TimeTravelBatch[],
 ): Map<string, Set<TimeTravelMetric>> {
   const coverage = new Map<string, Set<TimeTravelMetric>>();
   for (const batch of batches) {
     for (const article of batch.articles) {
-      const covered = coverage.get(article) ?? new Set<TimeTravelMetric>();
+      const covered =
+        coverage.get(article) ?? new Set<TimeTravelMetric>(ALWAYS_FETCHED);
       batch.metrics.forEach((metric) => covered.add(metric));
       coverage.set(article, covered);
     }
@@ -55,17 +62,20 @@ export function planTimeTravelFetch(
   ) {
     return {
       type: "full",
-      batches: [{ articles: selection.articles, metrics: selection.metrics }],
+      batches: [
+        { articles: selection.articles, metrics: fetchable(selection.metrics) },
+      ],
     };
   }
 
   const coverage = coverageByArticle(query.batches);
+  const wanted = fetchable(selection.metrics);
   const groups = new Map<string, TimeTravelBatch>();
   for (const article of selection.articles) {
     const covered = coverage.get(article);
     const missing = covered
-      ? selection.metrics.filter((metric) => !covered.has(metric))
-      : selection.metrics;
+      ? wanted.filter((metric) => !covered.has(metric))
+      : wanted;
     if (covered && missing.length === 0) continue;
     const key = missing.join("|");
     const group = groups.get(key) ?? { articles: [], metrics: missing };
