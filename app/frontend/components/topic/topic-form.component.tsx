@@ -16,6 +16,7 @@ import SelectInput from "../forms/select-input.component";
 import DateInput from "../forms/date-input.component";
 import TextAreaInput from "../forms/text-area-input.component";
 import Spinner from "../common/spinner.component";
+import { ArticlesCsvHint, UsersCsvHint } from "./csv-format-hint.component";
 
 function TopicForm({ onSubmit, defaultValues, saving }) {
   const navigate = useNavigate();
@@ -208,7 +209,7 @@ function TopicForm({ onSubmit, defaultValues, saving }) {
         <FileInput
           name="users_csv"
           label="Users CSV"
-          hint="A CSV file containing information related to topic Users"
+          hint={UsersCsvHint}
           control={control}
           currentFilename={defaultValues.users_csv_filename}
           currentFilePath={defaultValues.users_csv_url}
@@ -217,7 +218,7 @@ function TopicForm({ onSubmit, defaultValues, saving }) {
         <FileInput
           name="articles_csv"
           label="Articles CSV"
-          hint="One article per line: title, optional centrality (1-10), optional tags separated by semicolons (e.g. Agile frog,5,Amphibians;Europe)"
+          hint={ArticlesCsvHint}
           control={control}
           currentFilename={defaultValues.articles_csv_filename}
           currentFilePath={defaultValues.articles_csv_url}
