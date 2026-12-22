@@ -8,6 +8,7 @@ import type {
 } from "../types/time-travel.type";
 import { MAX_CIRCLE_RADIUS } from "./bubble-chart-vega";
 import { SINGLE_COLOR_PALETTE, xAxisTitleForKey } from "./bubble-chart-utils";
+import { METRIC_DEFINITIONS } from "./metric-definitions";
 
 export const MIN_TIME_TRAVEL_DATE = "2015-08-01";
 export const PANEL_HEIGHT = 480;
@@ -48,28 +49,28 @@ export const TIME_TRAVEL_METRIC_OPTIONS: {
   {
     value: "article_size",
     label: "Article size",
-    description: "Length of the whole article.",
+    description: METRIC_DEFINITIONS.articleSize,
   },
   {
     value: "edits_in_period",
     label: "Edits in period",
-    description: "How many times the article was edited between the two years.",
+    description: "How many times the article was edited between the two dates.",
   },
   {
     value: "average_daily_views",
     label: "Daily views",
-    description: "How many people read it on an average day, in each year.",
+    description:
+      "The average number of times the article is viewed per day over the 30 days before each date.",
   },
   {
     value: "lead_section_size",
     label: "Lead section size",
-    description: "Length of the opening summary at the top of the article.",
+    description: METRIC_DEFINITIONS.leadSectionSize,
   },
   {
     value: "talk_size",
     label: "Discussion page size",
-    description:
-      "How much editors discussed it on its talk page, archives included.",
+    description: METRIC_DEFINITIONS.talkSize,
   },
 ];
 
