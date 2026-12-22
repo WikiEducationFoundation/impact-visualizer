@@ -1906,6 +1906,26 @@ $danger-fg: #c62828;
     color: $text-muted;
   }
 
+  .FetchProgress {
+    width: 120px;
+    height: 6px;
+    background: $border-light;
+    border-radius: 3px;
+    overflow: hidden;
+
+    .Bar {
+      height: 100%;
+      background: $primary;
+      transition: width 0.3s ease;
+    }
+  }
+
+  .Panels--loading .FetchProgress {
+    width: 100%;
+    max-width: 360px;
+    height: 8px;
+  }
+
   .FetchButton {
     padding: 6px 14px;
     font-size: 13px;

@@ -7,7 +7,7 @@ import { formatIsoDate } from "../../../utils/date-utils";
 import AxisControls from "../axis-controls.component";
 import TimeTravelControls from "./time-travel-controls.component";
 import TimeTravelBubblePanel from "./time-travel-bubble-panel.component";
-import TopicService from "../../../services/topic.service";
+import FetchProgressBar from "./fetch-progress-bar.component";
 import type { XAxisKey } from "../../../types/bubble-chart.type";
 import type {
   TimeTravelMetric,
@@ -25,6 +25,7 @@ import {
 } from "../../../utils/time-travel-vega";
 import {
   batchKey,
+  fetchTimeTravelBatch,
   planTimeTravelFetch,
   coverageByArticle,
   type TimeTravelBatch,
@@ -157,6 +158,11 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
     end: ScreenPoint | null;
   } | null>(null);
 
+  const [progress, setProgress] = useState<Record<string, number>>({});
+
+  const progressKey = (batch: TimeTravelBatch) =>
+    `${topicId}::${query!.startDate}::${query!.endDate}::${batchKey(batch)}`;
+
   const batchResults = useQueries({
     queries: (query?.batches ?? []).map((batch) => ({
       queryKey: [
@@ -166,15 +172,17 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
         query!.endDate,
         batchKey(batch),
       ],
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        TopicService.getArticleTimeTravel(
+      queryFn: ({ signal }: { signal: AbortSignal }) => {
+        const key = progressKey(batch);
+        return fetchTimeTravelBatch(
           topicId,
-          batch.articles,
+          batch,
           query!.startDate,
           query!.endDate,
-          batch.metrics,
           signal,
-        ),
+          (done) => setProgress((previous) => ({ ...previous, [key]: done })),
+        );
+      },
       enabled: batch.articles.length > 0,
       staleTime: FOUR_HOURS,
       gcTime: FOUR_HOURS,
@@ -373,6 +381,16 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
   const pendingBatches = (query?.batches ?? []).filter(
     (_, index) => batchResults[index]?.isFetching,
   );
+  const fetchProgress = {
+    done: pendingBatches.reduce(
+      (sum, batch) => sum + (progress[progressKey(batch)] ?? 0),
+      0,
+    ),
+    total: pendingBatches.reduce(
+      (sum, batch) => sum + batch.articles.length,
+      0,
+    ),
+  };
   const fetchingNote =
     isFetching && panels && pendingBatches.length
       ? `${describeBatches(pendingBatches, coverage, "Adding")}…`
@@ -404,6 +422,7 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
         fetchDisabled={plan.type === "none" || isFetching}
         fetching={isFetching}
         fetchingNote={fetchingNote}
+        fetchProgress={fetchProgress}
       />
 
       {panels && (
@@ -452,8 +471,10 @@ const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
           <Spinner size="large" />
           <div>
             Fetching {query && formatIsoDate(query.startDate)} and{" "}
-            {query && formatIsoDate(query.endDate)} snapshots from Wikipedia…
+            {query && formatIsoDate(query.endDate)} snapshots from Wikipedia…{" "}
+            {fetchProgress.done} / {fetchProgress.total} articles
           </div>
+          <FetchProgressBar progress={fetchProgress} />
         </div>
       )}
 

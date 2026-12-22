@@ -1,4 +1,8 @@
-import type { TimeTravelMetric } from "../types/time-travel.type";
+import TopicService from "../services/topic.service";
+import type {
+  TimeTravelMetric,
+  TimeTravelResponse,
+} from "../types/time-travel.type";
 
 export type TimeTravelBatch = {
   articles: string[];
@@ -102,4 +106,32 @@ export function applyTimeTravelFetch(
     endDate: selection.endDate,
     batches: plan.batches,
   };
+}
+
+const ARTICLES_PER_REQUEST = 3;
+
+export async function fetchTimeTravelBatch(
+  topicId: string | number,
+  batch: TimeTravelBatch,
+  startDate: string,
+  endDate: string,
+  signal: AbortSignal,
+  onProgress: (done: number) => void,
+): Promise<TimeTravelResponse> {
+  const result: TimeTravelResponse = {};
+  onProgress(0);
+  for (let i = 0; i < batch.articles.length; i += ARTICLES_PER_REQUEST) {
+    const articles = batch.articles.slice(i, i + ARTICLES_PER_REQUEST);
+    const data = await TopicService.getArticleTimeTravel(
+      topicId,
+      articles,
+      startDate,
+      endDate,
+      batch.metrics,
+      signal,
+    );
+    Object.assign(result, data);
+    onProgress(i + articles.length);
+  }
+  return result;
 }

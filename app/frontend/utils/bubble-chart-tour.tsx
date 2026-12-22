@@ -70,7 +70,7 @@ export const TOUR_STEPS: Step[] = [
     target: '.WikiBubbleChart [data-tour="time-travel-tab"]',
     placement: "bottom",
     content:
-      "And the Time travel tab compares the same articles at two points in time. Pick two years to see a chart for each one, side by side.",
+      "And the Time travel tab compares the same articles at two points in time. Pick two dates, the articles and values you want, then fetch the data to see a chart for each date, side by side.",
   },
   {
     target: ".WikiBubbleChart",

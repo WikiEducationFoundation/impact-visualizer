@@ -3,6 +3,9 @@ import { BsInfoCircle } from "react-icons/bs";
 import Spinner from "../../common/spinner.component";
 import TimeTravelArticlePicker from "./time-travel-article-picker.component";
 import TimeTravelMetricPicker from "./time-travel-metric-picker.component";
+import FetchProgressBar, {
+  type FetchProgress,
+} from "./fetch-progress-bar.component";
 import { MIN_TIME_TRAVEL_DATE } from "../../../utils/time-travel-vega";
 import { shiftIsoDate, todayIsoDate } from "../../../utils/date-utils";
 import type { TimeTravelMetric } from "../../../types/time-travel.type";
@@ -22,6 +25,7 @@ export interface TimeTravelControlsProps {
   fetchDisabled: boolean;
   fetching: boolean;
   fetchingNote: string | null;
+  fetchProgress: FetchProgress;
 }
 
 function clampDate(value: string, min: string, max: string): string {
@@ -45,6 +49,7 @@ const TimeTravelControls: React.FC<TimeTravelControlsProps> = ({
   fetchDisabled,
   fetching,
   fetchingNote,
+  fetchProgress,
 }) => {
   const today = todayIsoDate();
   const latestStart = shiftIsoDate(today, { days: -1 });
@@ -110,7 +115,9 @@ const TimeTravelControls: React.FC<TimeTravelControlsProps> = ({
           {fetchingNote && (
             <span className="FetchingMore">
               <Spinner size="small" />
-              {fetchingNote}
+              {fetchingNote} {fetchProgress.done} / {fetchProgress.total}{" "}
+              articles
+              <FetchProgressBar progress={fetchProgress} />
             </span>
           )}
         </div>
