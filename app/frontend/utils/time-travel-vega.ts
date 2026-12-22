@@ -1,13 +1,16 @@
 import type { Result, VisualizationSpec } from "vega-embed";
 import type { AxisOption, XAxisKey } from "../types/bubble-chart.type";
 import type {
+  TimeTravelMetric,
   TimeTravelRow,
   TimeTravelSnapshot,
+  TimeTravelYAxisKey,
 } from "../types/time-travel.type";
 import { MAX_CIRCLE_RADIUS } from "./bubble-chart-vega";
 import { SINGLE_COLOR_PALETTE, xAxisTitleForKey } from "./bubble-chart-utils";
+import { METRIC_DEFINITIONS } from "./metric-definitions";
 
-export const MIN_TIME_TRAVEL_YEAR = 2015;
+export const MIN_TIME_TRAVEL_DATE = "2015-08-01";
 export const PANEL_HEIGHT = 480;
 
 export const TIME_TRAVEL_X_AXIS_KEYS: XAxisKey[] = [
@@ -26,6 +29,99 @@ export const TIME_TRAVEL_X_AXIS_OPTIONS: AxisOption<XAxisKey>[] = [
   { value: "talk_size", label: "Discussion page size (Small-Large)" },
 ];
 
+export const TIME_TRAVEL_Y_AXIS_KEYS: TimeTravelYAxisKey[] = [
+  "average_daily_views",
+  "article_size",
+  "edits_in_period",
+];
+
+export const TIME_TRAVEL_Y_AXIS_OPTIONS: AxisOption<TimeTravelYAxisKey>[] = [
+  { value: "average_daily_views", label: "Avg daily views" },
+  { value: "article_size", label: "Article size" },
+  { value: "edits_in_period", label: "Edits in period" },
+];
+
+export const TIME_TRAVEL_METRIC_OPTIONS: {
+  value: TimeTravelMetric;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "article_size",
+    label: "Article size",
+    description: METRIC_DEFINITIONS.articleSize,
+  },
+  {
+    value: "edits_in_period",
+    label: "Edits in period",
+    description: "How many times the article was edited between the two dates.",
+  },
+  {
+    value: "average_daily_views",
+    label: "Daily views",
+    description:
+      "The average number of times the article is viewed per day over the 30 days before each date.",
+  },
+  {
+    value: "lead_section_size",
+    label: "Lead section size",
+    description: METRIC_DEFINITIONS.leadSectionSize,
+  },
+  {
+    value: "talk_size",
+    label: "Discussion page size",
+    description: METRIC_DEFINITIONS.talkSize,
+  },
+];
+
+export const TIME_TRAVEL_METRICS: TimeTravelMetric[] =
+  TIME_TRAVEL_METRIC_OPTIONS.map((option) => option.value);
+
+export const DEFAULT_TIME_TRAVEL_METRICS: TimeTravelMetric[] =
+  TIME_TRAVEL_METRICS;
+
+const Y_AXIS_FALLBACK_ORDER: TimeTravelYAxisKey[] = [
+  "average_daily_views",
+  "edits_in_period",
+  "article_size",
+];
+
+function isAvailable(key: string, visibleMetrics: TimeTravelMetric[]): boolean {
+  return (
+    !(TIME_TRAVEL_METRICS as string[]).includes(key) ||
+    visibleMetrics.includes(key as TimeTravelMetric)
+  );
+}
+
+export function availableTimeTravelAxes(
+  visibleMetrics: TimeTravelMetric[],
+  xAxisKey: XAxisKey,
+  yAxisKey: TimeTravelYAxisKey,
+) {
+  const xOptions = TIME_TRAVEL_X_AXIS_OPTIONS.filter((option) =>
+    isAvailable(option.value, visibleMetrics),
+  );
+  const yOptions = TIME_TRAVEL_Y_AXIS_OPTIONS.filter((option) =>
+    isAvailable(option.value, visibleMetrics),
+  );
+  return {
+    xOptions,
+    yOptions,
+    xKey: isAvailable(xAxisKey, visibleMetrics) ? xAxisKey : "title",
+    yKey: isAvailable(yAxisKey, visibleMetrics)
+      ? yAxisKey
+      : (Y_AXIS_FALLBACK_ORDER.find((key) =>
+          isAvailable(key, visibleMetrics),
+        ) ?? "article_size"),
+  };
+}
+
+const Y_AXIS_TITLES: Record<TimeTravelYAxisKey, string> = {
+  average_daily_views: "avg daily visits",
+  article_size: "article size (bytes)",
+  edits_in_period: "edits in period",
+};
+
 const SIZE_RANGES = {
   talk_size: [50, 1500] as [number, number],
   lead_section_size: [30, 800] as [number, number],
@@ -41,12 +137,15 @@ export type SharedScales = {
 
 // Both panels must share every scale, or the same value renders at a different
 // height and radius on each side and the comparison is meaningless.
-export function computeSharedScales(rows: TimeTravelRow[]): SharedScales {
+export function computeSharedScales(
+  rows: TimeTravelRow[],
+  yAxisKey: TimeTravelYAxisKey,
+): SharedScales {
   const present = rows.filter((row) => row.exists);
   const maxOf = (field: SizeField) =>
     Math.max(1, ...present.map((row) => row[field] ?? 0));
-  const views = present
-    .map((row) => row.average_daily_views)
+  const yValues = present
+    .map((row) => row[yAxisKey])
     .filter(
       (value): value is number => value !== null && Number.isFinite(value),
     );
@@ -58,8 +157,8 @@ export function computeSharedScales(rows: TimeTravelRow[]): SharedScales {
       article_size: [0, maxOf("article_size")],
     },
     yDomain: {
-      min: views.length ? Math.min(...views) : 0,
-      max: views.length ? Math.max(...views) : 1000,
+      min: yValues.length ? Math.min(...yValues) : 0,
+      max: yValues.length ? Math.max(...yValues) : 1000,
     },
   };
 }
@@ -69,9 +168,13 @@ export function buildTimeTravelRows(
   snapshots: Record<string, TimeTravelSnapshot | null>,
   otherSnapshots: Record<string, TimeTravelSnapshot | null>,
   publicationDates: Record<string, string | null>,
+  isEndPanel: boolean,
 ): TimeTravelRow[] {
   return titles.map((title, index) => {
     const snapshot = snapshots[title] ?? null;
+    const otherSnapshot = otherSnapshots[title] ?? null;
+    const endSnapshot = isEndPanel ? snapshot : otherSnapshot;
+    const editsInPeriod = endSnapshot?.edits_in_period ?? null;
     return {
       article: title,
       idx: index + 1,
@@ -81,11 +184,14 @@ export function buildTimeTravelRows(
       lead_section_size: snapshot?.lead_section_size ?? null,
       talk_size: snapshot?.talk_size ?? null,
       average_daily_views: snapshot?.average_daily_views ?? null,
+      edits_in_period: snapshot && (isEndPanel ? editsInPeriod : 0),
+      edits_in_period_capped: endSnapshot?.edits_in_period_capped ?? false,
       other_article_size: otherSnapshots[title]?.article_size ?? null,
       other_lead_section_size: otherSnapshots[title]?.lead_section_size ?? null,
       other_talk_size: otherSnapshots[title]?.talk_size ?? null,
       other_average_daily_views:
         otherSnapshots[title]?.average_daily_views ?? null,
+      other_edits_in_period: otherSnapshot && (isEndPanel ? 0 : editsInPeriod),
       bubble_article_color: SINGLE_COLOR_PALETTE.article,
       bubble_lead_color: SINGLE_COLOR_PALETTE.lead,
       bubble_talk_color: SINGLE_COLOR_PALETTE.talk,
@@ -189,16 +295,20 @@ export function buildTimeTravelSpec({
   xAxisKey,
   xAxisMode,
   xDomain,
+  yAxisKey,
   yAxisScaleType,
   showLabels,
+  visibleMetrics,
 }: {
   rows: TimeTravelRow[];
   scales: SharedScales;
   xAxisKey: XAxisKey;
   xAxisMode: "ranked" | "scaled";
   xDomain: [number, number] | [string, string] | null;
+  yAxisKey: TimeTravelYAxisKey;
   yAxisScaleType: "linear" | "log";
   showLabels: boolean;
+  visibleMetrics: TimeTravelMetric[];
 }): VisualizationSpec {
   const isScaledMode = xAxisMode === "scaled" && xAxisKey !== "title";
 
@@ -234,7 +344,7 @@ export function buildTimeTravelSpec({
     field: "y_pos",
     type: "quantitative" as const,
     scale: yScale,
-    axis: { title: "avg daily visits" },
+    axis: { title: Y_AXIS_TITLES[yAxisKey] },
   };
 
   const existing = [{ filter: "datum.exists" }];
@@ -251,7 +361,10 @@ export function buildTimeTravelSpec({
     params: [{ name: "hover_article", value: null }],
     transform: [
       {
-        calculate: `datum.exists ? datum.average_daily_views : ${yScale.domainMin}`,
+        calculate:
+          yAxisScaleType === "log"
+            ? `datum.exists ? max(datum.${yAxisKey} || 0, ${yScale.domainMin}) : ${yScale.domainMin}`
+            : `datum.exists ? datum.${yAxisKey} : ${yScale.domainMin}`,
         as: "y_pos",
       },
     ],
@@ -275,36 +388,44 @@ export function buildTimeTravelSpec({
           size: { value: 1500 },
         },
       },
-      {
-        transform: existing,
-        mark: { type: "circle", fill: null, strokeWidth: 1.5 },
-        encoding: {
-          y: yEncoding,
-          size: sizeEncoding("talk_size", scales),
-          stroke: {
-            field: "bubble_talk_color",
-            type: "nominal",
-            scale: null,
-            legend: null,
-          },
-          opacity: opacityEncoding(1),
-        },
-      },
-      {
-        transform: existing,
-        mark: { type: "circle" },
-        encoding: {
-          y: yEncoding,
-          size: sizeEncoding("lead_section_size", scales),
-          fill: {
-            field: "bubble_lead_color",
-            type: "nominal",
-            scale: null,
-            legend: null,
-          },
-          opacity: opacityEncoding(0.8),
-        },
-      },
+      ...(visibleMetrics.includes("talk_size")
+        ? [
+            {
+              transform: existing,
+              mark: { type: "circle" as const, fill: null, strokeWidth: 1.5 },
+              encoding: {
+                y: yEncoding,
+                size: sizeEncoding("talk_size", scales),
+                stroke: {
+                  field: "bubble_talk_color",
+                  type: "nominal" as const,
+                  scale: null,
+                  legend: null,
+                },
+                opacity: opacityEncoding(1),
+              },
+            },
+          ]
+        : []),
+      ...(visibleMetrics.includes("lead_section_size")
+        ? [
+            {
+              transform: existing,
+              mark: { type: "circle" as const },
+              encoding: {
+                y: yEncoding,
+                size: sizeEncoding("lead_section_size", scales),
+                fill: {
+                  field: "bubble_lead_color",
+                  type: "nominal" as const,
+                  scale: null,
+                  legend: null,
+                },
+                opacity: opacityEncoding(0.8),
+              },
+            },
+          ]
+        : []),
       {
         transform: existing,
         mark: {
@@ -314,7 +435,9 @@ export function buildTimeTravelSpec({
         },
         encoding: {
           y: yEncoding,
-          size: sizeEncoding("article_size", scales),
+          size: visibleMetrics.includes("article_size")
+            ? sizeEncoding("article_size", scales)
+            : { value: 120 },
           fill: {
             field: "bubble_article_color",
             type: "nominal",

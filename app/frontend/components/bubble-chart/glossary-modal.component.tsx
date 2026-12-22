@@ -2,6 +2,7 @@ import React from "react";
 import { BsBook } from "react-icons/bs";
 import { IoClose } from "react-icons/io5";
 import { RAW_ASSESSMENT_COLORS } from "../../utils/bubble-chart-utils";
+import { METRIC_DEFINITIONS } from "../../utils/metric-definitions";
 
 type GlossaryTerm = { name: string; def: string; color?: string };
 type GlossarySection = {
@@ -68,7 +69,7 @@ const GLOSSARY_SECTIONS: GlossarySection[] = [
     terms: [
       {
         name: "Average daily views",
-        def: "The average number of times the article is viewed per day over the focus period.",
+        def: METRIC_DEFINITIONS.averageDailyViews,
       },
       {
         name: "Number of editors",
@@ -80,15 +81,15 @@ const GLOSSARY_SECTIONS: GlossarySection[] = [
       },
       {
         name: "Article size",
-        def: "The byte size of the article's wikitext content.",
+        def: METRIC_DEFINITIONS.articleSize,
       },
       {
         name: "Lead section size",
-        def: "The byte size of the article's introduction (before the table of contents).",
+        def: METRIC_DEFINITIONS.leadSectionSize,
       },
       {
         name: "Talk / Discussion page size",
-        def: "The byte size of the article's talk page (including archived talk pages), where editors discuss changes.",
+        def: METRIC_DEFINITIONS.talkSize,
       },
       {
         name: "Images",
