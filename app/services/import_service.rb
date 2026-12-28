@@ -53,14 +53,16 @@ class ImportService
                   ArticleBag.create(topic:, name: "#{topic.slug.titleize} Articles")
     total&.call(article_rows.count)
     count = 0
-    Parallel.each(article_rows, in_threads: 3) do |article_row|
+    article_tags = Parallel.map(article_rows, in_threads: 3) do |article_row|
       ActiveRecord::Base.connection_pool.with_connection do
         count += 1
         at&.call(count)
-        import_article(article_row:, article_bag:)
+        article_bag_article = import_article(article_row:, article_bag:)
         ActiveRecord::Base.connection_pool.release_connection
+        [article_bag_article&.article_id, article_row[:tags]]
       end
     end
+    CsvTagIngestService.new(topic: @topic, article_tags:).sync!
   end
 
   def import_article(article_row:, article_bag:)
@@ -120,12 +122,27 @@ class ImportService
     fields = parse_csv_line(stripped_line)
     return if fields.empty?
 
-    centrality = fields.length > 1 ? parse_centrality(fields.last) : nil
-    title_fields = centrality ? fields[0...-1] : fields
+    title_fields, centrality, tags = split_article_fields(fields)
     title = title_fields.map(&:to_s).join(',').strip
     return if title.empty?
 
-    { title:, centrality: }
+    { title:, centrality:, tags: }
+  end
+
+  def split_article_fields(fields)
+    *title, centrality, tags = fields
+    return [title, parse_centrality(centrality), parse_tags(tags)] if tagged_row?(fields)
+
+    centrality = fields.length > 1 ? parse_centrality(fields.last) : nil
+    [centrality ? fields[0...-1] : fields, centrality, []]
+  end
+
+  def tagged_row?(fields)
+    fields.length >= 3 && (fields[-2].blank? || parse_centrality(fields[-2]).present?)
+  end
+
+  def parse_tags(value)
+    value.to_s.split(';').map(&:strip).reject(&:empty?).uniq
   end
 
   def parse_csv_line(line)

@@ -3,7 +3,8 @@
 class Classification < ApplicationRecord
   SOURCE_IV_CLASSIFY = 'iv_classify'
   SOURCE_TB_PAYLOAD = 'tb_payload'
-  SOURCES = [SOURCE_IV_CLASSIFY, SOURCE_TB_PAYLOAD].freeze
+  SOURCE_CSV_UPLOAD = 'csv_upload'
+  SOURCES = [SOURCE_IV_CLASSIFY, SOURCE_TB_PAYLOAD, SOURCE_CSV_UPLOAD].freeze
 
   ## Associations
   has_many :topic_classifications, dependent: :destroy
@@ -14,6 +15,7 @@ class Classification < ApplicationRecord
   ## Scopes
   scope :iv_classify, -> { where(source: SOURCE_IV_CLASSIFY) }
   scope :tb_payload, -> { where(source: SOURCE_TB_PAYLOAD) }
+  scope :csv_upload, -> { where(source: SOURCE_CSV_UPLOAD) }
 
   ## Validations
   validates :source, inclusion: { in: SOURCES }

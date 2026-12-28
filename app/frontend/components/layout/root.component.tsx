@@ -2,6 +2,7 @@ import _ from "lodash";
 import React from "react";
 import { Link, Outlet, ScrollRestoration } from "react-router-dom";
 import { MdOutlineArrowDropDown } from "react-icons/md";
+import { FiExternalLink } from "react-icons/fi";
 
 import UserStatus from "./user-status.component";
 import FeedbackButton from "./feedback-button.component";
@@ -50,6 +51,15 @@ const SEARCH_TOOLS = [
   },
 ];
 
+const EXTERNAL_TOOLS = [
+  {
+    url: "https://topic-builder.wikiedu.org/",
+    label: "Topic Builder",
+    domain: "topic-builder.wikiedu.org",
+    short: "Build a list of Wikipedia articles on a topic.",
+  },
+];
+
 function Root() {
   return (
     <>
@@ -83,6 +93,23 @@ function Root() {
                       <span className="Dropdown-toolName">{tool.label}</span>
                       <span className="Dropdown-toolDesc">{tool.short}</span>
                     </Link>
+                  ))}
+                  {EXTERNAL_TOOLS.map((tool) => (
+                    <a
+                      key={tool.url}
+                      href={tool.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="Dropdown-tool"
+                    >
+                      <span className="Dropdown-toolName">
+                        {tool.label} <FiExternalLink size={12} />
+                      </span>
+                      <span className="Dropdown-toolDesc">{tool.short}</span>
+                      <span className="Dropdown-toolDomain">
+                        Opens {tool.domain} in a new tab
+                      </span>
+                    </a>
                   ))}
                 </div>
               </div>

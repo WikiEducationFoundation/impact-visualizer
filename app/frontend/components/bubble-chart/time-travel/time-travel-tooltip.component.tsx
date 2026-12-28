@@ -1,5 +1,8 @@
 import React from "react";
-import type { TimeTravelRow } from "../../../types/time-travel.type";
+import type {
+  TimeTravelMetric,
+  TimeTravelRow,
+} from "../../../types/time-travel.type";
 import type { ScreenPoint } from "../../../utils/time-travel-vega";
 import { formatShortDate } from "../../../utils/date-utils";
 
@@ -35,10 +38,11 @@ const HALF_WIDTH = 108;
 
 export interface TimeTravelTooltipProps {
   row: TimeTravelRow;
-  year: number;
-  otherYear: number;
+  label: string;
+  otherLabel: string;
   showChange: boolean;
   position: ScreenPoint;
+  visibleMetrics: TimeTravelMetric[];
 }
 
 function change(value: number | null, other: number | null) {
@@ -53,10 +57,11 @@ function change(value: number | null, other: number | null) {
 
 const TimeTravelTooltip: React.FC<TimeTravelTooltipProps> = ({
   row,
-  year,
-  otherYear,
+  label,
+  otherLabel,
   showChange,
   position,
+  visibleMetrics,
 }) => {
   const below = position.y < FLIP_BELOW;
   const left = Math.min(
@@ -77,34 +82,52 @@ const TimeTravelTooltip: React.FC<TimeTravelTooltipProps> = ({
     >
       <div className="Title">{row.article}</div>
       <div className="Subtitle">
-        in {year}
-        {showChange && ` · change vs ${otherYear}`}
+        on {label}
+        {showChange && ` · change vs ${otherLabel}`}
       </div>
 
       <div className="Rows">
         {row.exists ? (
-          STATS.map(({ label, field, otherField }) => {
-            const value = row[field];
-            const delta = showChange ? change(value, row[otherField]) : null;
-            return (
-              <div className="Row" key={field}>
-                <span className="Label">{label}</span>
-                <span className="Value">
-                  {value === null ? "n/a" : value.toLocaleString("en-US")}
-                  {delta && (
-                    <span className={`Change Change--${delta.modifier}`}>
-                      {delta.label}
+          <>
+            {STATS.filter(({ field }) => visibleMetrics.includes(field)).map(
+              ({ label, field, otherField }) => {
+                const value = row[field];
+                const delta = showChange
+                  ? change(value, row[otherField])
+                  : null;
+                return (
+                  <div className="Row" key={field}>
+                    <span className="Label">{label}</span>
+                    <span className="Value">
+                      {value === null ? "n/a" : value.toLocaleString("en-US")}
+                      {delta && (
+                        <span className={`Change Change--${delta.modifier}`}>
+                          {delta.label}
+                        </span>
+                      )}
                     </span>
-                  )}
+                  </div>
+                );
+              },
+            )}
+            {showChange && visibleMetrics.includes("edits_in_period") && (
+              <div className="Row">
+                <span className="Label">Edits since {otherLabel}</span>
+                <span className="Value">
+                  {row.edits_in_period === null
+                    ? "n/a"
+                    : `${row.edits_in_period.toLocaleString("en-US")}${
+                        row.edits_in_period_capped ? "+" : ""
+                      }`}
                 </span>
               </div>
-            );
-          })
+            )}
+          </>
         ) : (
           <>
             <div className="Row">
               <span className="Label">Status</span>
-              <span className="Value">Did not exist in {year}</span>
+              <span className="Value">Did not exist on {label}</span>
             </div>
             <div className="Row">
               <span className="Label">Created</span>

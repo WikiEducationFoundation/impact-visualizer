@@ -1,10 +1,8 @@
-import React, { RefObject, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { List } from "react-window";
-import { FaChevronDown, FaChevronUp } from "react-icons/fa6";
-import useOutsideClick from "../../../hooks/useOutsideClick";
 
-const ITEM_HEIGHT = 34;
-const LIST_HEIGHT = 300;
+const ITEM_HEIGHT = 26;
+const LIST_HEIGHT = 168;
 
 interface PickerRowProps {
   titles: string[];
@@ -22,13 +20,13 @@ function PickerRow(props: PickerRowProps): React.ReactElement | null {
   if (!title) return null;
 
   return (
-    <label style={style} className="PickerItem" title={title}>
+    <label style={style} className="BoxItem" title={title}>
       <input
         type="checkbox"
         checked={selected.has(title)}
         onChange={() => onToggle(title)}
       />
-      <span className="PickerItemLabel">{title}</span>
+      <span className="BoxItemLabel">{title}</span>
     </label>
   );
 }
@@ -44,17 +42,19 @@ const TimeTravelArticlePicker: React.FC<TimeTravelArticlePickerProps> = ({
   selected,
   onChange,
 }) => {
-  const [open, setOpen] = useState<boolean>(false);
   const [search, setSearch] = useState<string>("");
-  const containerRef = useOutsideClick(() => setOpen(false));
+  const [onlySelected, setOnlySelected] = useState<boolean>(false);
 
   const selectedSet = useMemo(() => new Set(selected), [selected]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    if (!term) return articleTitles;
-    return articleTitles.filter((title) => title.toLowerCase().includes(term));
-  }, [articleTitles, search]);
+    return articleTitles.filter(
+      (title) =>
+        (!onlySelected || selectedSet.has(title)) &&
+        title.toLowerCase().includes(term),
+    );
+  }, [articleTitles, search, onlySelected, selectedSet]);
 
   const toggle = (title: string) => {
     if (selectedSet.has(title)) {
@@ -68,70 +68,65 @@ const TimeTravelArticlePicker: React.FC<TimeTravelArticlePickerProps> = ({
   const selectAll = () => onChange([...selected, ...unselectedInList]);
 
   return (
-    <div
-      className="TimeTravelPicker"
-      ref={containerRef as RefObject<HTMLDivElement>}
-    >
-      <button
-        type="button"
-        className="PickerTrigger"
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <span>
-          Articles ({selected.length} of {articleTitles.length})
+    <div className="TimeTravelBox">
+      <div className="BoxHead">
+        <span>Articles</span>
+        <span className="BoxCount">
+          {selected.length} of {articleTitles.length}
         </span>
-        {open ? <FaChevronUp size={12} /> : <FaChevronDown size={12} />}
-      </button>
-
-      {open && (
-        <div className="PickerPopover">
-          <input
-            className="PickerSearch"
-            type="text"
-            value={search}
-            placeholder="Search articles"
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          {filtered.length === 0 ? (
-            <div className="PickerEmpty">No matching articles</div>
-          ) : (
-            <List
-              className="PickerList"
-              rowComponent={PickerRow}
-              rowCount={filtered.length}
-              rowHeight={ITEM_HEIGHT}
-              rowProps={{
-                titles: filtered,
-                selected: selectedSet,
-                onToggle: toggle,
-              }}
-              overscanCount={10}
-              style={{ maxHeight: LIST_HEIGHT }}
-            />
+        <div className="BoxActions">
+          <button
+            type="button"
+            className={`ResetLink BoxToggle ${onlySelected ? "is-on" : ""}`}
+            aria-pressed={onlySelected}
+            onClick={() => setOnlySelected(!onlySelected)}
+          >
+            Display only selected
+          </button>
+          {unselectedInList.length > 0 && (
+            <button type="button" className="ResetLink" onClick={selectAll}>
+              {search.trim() ? "Select all matching" : "Select all"}
+            </button>
           )}
-          <div className="PickerFooter">
-            <span>
-              {selected.length} of {articleTitles.length} selected
-            </span>
-            <div className="PickerActions">
-              {unselectedInList.length > 0 && (
-                <button type="button" className="ResetLink" onClick={selectAll}>
-                  {search.trim() ? "Select all matching" : "Select all"}
-                </button>
-              )}
-              {selected.length > 0 && (
-                <button
-                  type="button"
-                  className="ResetLink"
-                  onClick={() => onChange([])}
-                >
-                  Clear all
-                </button>
-              )}
-            </div>
-          </div>
+          {selected.length > 0 && (
+            <button
+              type="button"
+              className="ResetLink"
+              onClick={() => onChange([])}
+            >
+              Clear
+            </button>
+          )}
         </div>
+      </div>
+
+      <input
+        className="BoxSearch"
+        type="text"
+        value={search}
+        placeholder="Search articles"
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {filtered.length === 0 ? (
+        <div className="BoxEmpty">
+          {onlySelected && selected.length === 0
+            ? "No articles selected"
+            : "No matching articles"}
+        </div>
+      ) : (
+        <List
+          className="BoxList"
+          rowComponent={PickerRow}
+          rowCount={filtered.length}
+          rowHeight={ITEM_HEIGHT}
+          rowProps={{
+            titles: filtered,
+            selected: selectedSet,
+            onToggle: toggle,
+          }}
+          overscanCount={10}
+          style={{ maxHeight: LIST_HEIGHT }}
+        />
       )}
     </div>
   );

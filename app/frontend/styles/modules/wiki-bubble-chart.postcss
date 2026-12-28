@@ -1854,31 +1854,26 @@ $danger-fg: #c62828;
     padding: 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
   }
 
   .YearRow {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 12px;
+    gap: 8px;
   }
 
   .YearField {
     display: flex;
     flex-direction: column;
     flex: 1;
-    max-width: 220px;
     gap: 6px;
-  }
+    margin: 0;
 
-  .ArticleRow {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 260px;
-    max-width: 452px;
-    gap: 6px;
+    .SortSelect {
+      padding: 6px 8px;
+      font-size: 14px;
+    }
   }
 
   .YearLabel {
@@ -1886,13 +1881,54 @@ $danger-fg: #c62828;
     font-weight: 600;
   }
 
+  .PickerRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+
+    @media (max-width: 700px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   .FetchRow {
     display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .FetchingMore {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-style: italic;
+    color: $text-muted;
+  }
+
+  .FetchProgress {
+    width: 120px;
+    height: 6px;
+    background: $border-light;
+    border-radius: 3px;
+    overflow: hidden;
+
+    .Bar {
+      height: 100%;
+      background: $primary;
+      transition: width 0.3s ease;
+    }
+  }
+
+  .Panels--loading .FetchProgress {
+    width: 100%;
+    max-width: 360px;
+    height: 8px;
   }
 
   .FetchButton {
-    padding: 8px 20px;
-    font-size: 14px;
+    padding: 6px 14px;
+    font-size: 13px;
     font-weight: 600;
     color: white;
     background: $primary;
@@ -2052,88 +2088,108 @@ $danger-fg: #c62828;
   }
 }
 
-.TimeTravelPicker {
-  position: relative;
+.TimeTravelBox {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid $border-grey;
+  border-radius: 6px;
+  font-size: 13px;
 
-  .PickerTrigger {
+  .BoxHead {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-    padding: 6px 8px;
-    font-size: 14px;
-    color: $text-strong;
-    background: white;
-    border: 1px solid $border-grey;
-    border-radius: 4px;
-    cursor: pointer;
-  }
-
-  .PickerPopover {
-    position: absolute;
-    bottom: 100%;
-    left: 0;
-    min-width: 320px;
-    background: white;
-    border: 1px solid $border-grey;
+    gap: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #f0f4ff;
+    border-bottom: 1px solid $border-grey;
     border-radius: 6px 6px 0 0;
-    z-index: 100;
   }
 
-  .PickerSearch {
-    width: 100%;
-    padding: 8px 12px;
-    font-size: 14px;
+  .BoxCount {
+    font-weight: 400;
+    color: $text-muted;
+  }
+
+  .BoxActions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .BoxToggle {
+    padding: 0 6px;
+    border-radius: 4px;
+
+    &.is-on {
+      color: white;
+      background: #2a6f6a;
+    }
+  }
+
+  .BoxSearch {
+    padding: 4px 8px;
+    font-size: 13px;
     border: none;
     border-bottom: 1px solid $border-faint;
   }
 
-  .PickerList {
-    max-height: 300px;
-    overflow-y: auto;
+  .BoxEmpty {
+    padding: 12px 8px;
+    font-style: italic;
+    color: $text-muted;
   }
 
-  .PickerItem {
+  .BoxItem {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 0 12px;
-    font-size: 14px;
+    gap: 6px;
+    min-height: 26px;
+    padding: 0 8px;
     cursor: pointer;
+
+    input {
+      margin: 0;
+    }
 
     &:hover {
       background-color: #f0f4ff;
     }
   }
 
-  .PickerItemLabel {
+  .BoxItemLabel {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .PickerEmpty {
-    padding: 16px 12px;
-    font-size: 14px;
-    font-style: italic;
-    color: $text-muted;
-  }
+  .BoxTip {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 24px;
+    right: 8px;
+    z-index: 1;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    background: white;
+    border: 1px solid $border-light;
+    border-radius: 4px;
+    pointer-events: none;
 
-  .PickerFooter {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 8px 12px;
-    font-size: 12px;
-    color: $text-muted;
-    border-top: 1px solid $border-faint;
+    strong {
+      display: block;
+    }
   }
+}
 
-  .PickerActions {
-    display: flex;
-    gap: 12px;
+.TimeTravelBox--values .BoxItem {
+  position: relative;
+
+  &:hover .BoxTip {
+    display: block;
   }
 }
 
